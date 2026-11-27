@@ -1,0 +1,76 @@
+export const PURE_GOLD_REFERENCE_PRICE = 3168.4
+export const DEMO_UPDATED_AT = '18 Haziran 2026, 10:42'
+
+export const CATEGORIES = ['Gram Altın', 'Çeyrek Altın', 'Yarım Altın', 'Tam Altın', 'Düz Bilezik'] as const
+export type Category = (typeof CATEGORIES)[number]
+
+export type Product = {
+  id: number
+  name: string
+  category: Category
+  seller: string
+  weight: number
+  purity: number
+  sellingPrice: number
+  updatedAt: string
+  updatedOrder: number
+}
+
+const offers: Product[] = [
+  { id: 1, name: '1 Gram 24 Ayar Altın', category: 'Gram Altın', seller: 'Güven Kuyumculuk', weight: 1, purity: 0.995, sellingPrice: 3254.8, updatedAt: '18 Haz 2026, 10:42', updatedOrder: 1042 },
+  { id: 2, name: '1 Gram 24 Ayar Altın', category: 'Gram Altın', seller: 'Anadolu Altın', weight: 1, purity: 0.995, sellingPrice: 3238.5, updatedAt: '18 Haz 2026, 10:39', updatedOrder: 1039 },
+  { id: 3, name: '1 Gram 24 Ayar Altın', category: 'Gram Altın', seller: 'Merkez Kuyumculuk', weight: 1, purity: 0.995, sellingPrice: 3272.9, updatedAt: '18 Haz 2026, 10:35', updatedOrder: 1035 },
+  { id: 4, name: 'Çeyrek Ziynet Altın', category: 'Çeyrek Altın', seller: 'Anadolu Altın', weight: 1.75, purity: 0.916, sellingPrice: 5349, updatedAt: '18 Haz 2026, 10:41', updatedOrder: 1041 },
+  { id: 5, name: 'Çeyrek Ziynet Altın', category: 'Çeyrek Altın', seller: 'Güven Kuyumculuk', weight: 1.75, purity: 0.916, sellingPrice: 5428.5, updatedAt: '18 Haz 2026, 10:36', updatedOrder: 1036 },
+  { id: 6, name: 'Çeyrek Ziynet Altın', category: 'Çeyrek Altın', seller: 'Boğaziçi Kuyumculuk', weight: 1.75, purity: 0.916, sellingPrice: 5299.9, updatedAt: '18 Haz 2026, 10:31', updatedOrder: 1031 },
+  { id: 7, name: 'Yarım Ziynet Altın', category: 'Yarım Altın', seller: 'Merkez Kuyumculuk', weight: 3.5, purity: 0.916, sellingPrice: 10790, updatedAt: '18 Haz 2026, 10:39', updatedOrder: 1039 },
+  { id: 8, name: 'Yarım Ziynet Altın', category: 'Yarım Altın', seller: 'Anadolu Altın', weight: 3.5, purity: 0.916, sellingPrice: 10680.5, updatedAt: '18 Haz 2026, 10:34', updatedOrder: 1034 },
+  { id: 9, name: 'Tam Ziynet Altın', category: 'Tam Altın', seller: 'Güven Kuyumculuk', weight: 7, purity: 0.916, sellingPrice: 21495, updatedAt: '18 Haz 2026, 10:37', updatedOrder: 1037 },
+  { id: 10, name: 'Tam Ziynet Altın', category: 'Tam Altın', seller: 'Boğaziçi Kuyumculuk', weight: 7, purity: 0.916, sellingPrice: 21620, updatedAt: '18 Haz 2026, 10:28', updatedOrder: 1028 },
+  { id: 11, name: '10 Gram Düz Bilezik', category: 'Düz Bilezik', seller: 'Merkez Kuyumculuk', weight: 10, purity: 0.916, sellingPrice: 30580, updatedAt: '18 Haz 2026, 10:33', updatedOrder: 1033 },
+  { id: 12, name: '10 Gram Düz Bilezik', category: 'Düz Bilezik', seller: 'Anadolu Altın', weight: 10, purity: 0.916, sellingPrice: 32750, updatedAt: '18 Haz 2026, 10:24', updatedOrder: 1024 },
+  { id: 13, name: '20 Gram Düz Bilezik', category: 'Düz Bilezik', seller: 'Güven Kuyumculuk', weight: 20, purity: 0.916, sellingPrice: 60890, updatedAt: '18 Haz 2026, 10:21', updatedOrder: 1021 },
+  { id: 14, name: '1 Gram 24 Ayar Altın', category: 'Gram Altın', seller: 'Boğaziçi Kuyumculuk', weight: 1, purity: 0.995, sellingPrice: 3260.4, updatedAt: '18 Haz 2026, 10:29', updatedOrder: 1029 },
+]
+
+export const PRODUCTS = offers
+
+export const SELLER_INFO: Record<string, { location: string; memberSince: string; updateFrequency: string }> = {
+  'Güven Kuyumculuk': { location: 'İstanbul', memberSince: '2023', updateFrequency: 'Ortalama 8 dakikada bir' },
+  'Anadolu Altın': { location: 'Ankara', memberSince: '2024', updateFrequency: 'Ortalama 10 dakikada bir' },
+  'Merkez Kuyumculuk': { location: 'İzmir', memberSince: '2023', updateFrequency: 'Ortalama 12 dakikada bir' },
+  'Boğaziçi Kuyumculuk': { location: 'İstanbul', memberSince: '2025', updateFrequency: 'Ortalama 15 dakikada bir' },
+}
+
+export function theoreticalValue(product: Pick<Product, 'weight' | 'purity'>) {
+  return product.weight * product.purity * PURE_GOLD_REFERENCE_PRICE
+}
+
+export function premiumAmount(product: Pick<Product, 'weight' | 'purity' | 'sellingPrice'>) {
+  return product.sellingPrice - theoreticalValue(product)
+}
+
+export function premiumPercentage(product: Pick<Product, 'weight' | 'purity' | 'sellingPrice'>) {
+  return (premiumAmount(product) / theoreticalValue(product)) * 100
+}
+
+export function purityLabel(purity: number) {
+  return purity === 0.995 ? '24 Ayar' : purity === 0.916 ? '22 Ayar' : `%${formatNumber(purity * 100, 1)} saflık`
+}
+
+export function caratLabel(purity: number) {
+  return purity === 0.995 ? '24K' : purity === 0.916 ? '22K' : `${formatNumber(purity * 24, 1)}K`
+}
+
+export function formatCurrency(value: number) {
+  return `${value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
+}
+
+export function formatNumber(value: number, digits = 2) {
+  return value.toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+export function isAnomalous(product: Product) {
+  const percentage = premiumPercentage(product)
+  return percentage < 0 || percentage > 10
+}

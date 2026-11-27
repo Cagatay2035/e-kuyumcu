@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: 'Playfair Display', serif;
+  --color-primary: #14251f;
+  --color-primary-soft: #20372f;
+  --color-primary-dark: #0d1a16;
+  --color-accent: #c5a059;
+  --color-accent-pale: #faf6ed;
+  --color-gold-dark: #8a6a2f;
+  --color-surface: #f7f8fa;
+  --color-ink: #20252b;
+  --color-muted: #667078;
+  --color-line: #e5e8e7;
+  --shadow-card: 0 8px 30px rgba(20, 37, 31, 0.06);
+  --shadow-search: 0 14px 45px rgba(20, 37, 31, 0.1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-width: 320px;
+    background: var(--color-surface);
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .page-container {
+    width: min(100% - 2.5rem, 1240px);
+    margin-inline: auto;
+  }
+
+  .nav-link {
+    position: relative;
+    padding-block: 1.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-muted);
+    transition: color 180ms ease;
+  }
+
+  .nav-link:hover,
+  .nav-link.active {
+    color: var(--color-primary);
+  }
+
+  .nav-link.active::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    content: '';
+    background: var(--color-accent);
+  }
+
+  .bg-hero {
+    background:
+      radial-gradient(circle at 18% 25%, rgba(197, 160, 89, 0.11), transparent 26%),
+      radial-gradient(circle at 82% 70%, rgba(20, 37, 31, 0.06), transparent 28%),
+      var(--color-surface);
+  }
+
+  .filter-control {
+    width: 100%;
+    border: 1px solid var(--color-line);
+    border-radius: 0.625rem;
+    background: white;
+    padding: 0.6875rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--color-ink);
+    outline: none;
+    transition: border-color 180ms ease;
+  }
+
+  .filter-control:focus {
+    border-color: var(--color-accent);
+  }
+}
+
+@media (max-width: 640px) {
+  @layer components {
+    .page-container {
+      width: min(100% - 2rem, 1240px);
+    }
+  }
+}
