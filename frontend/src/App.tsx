@@ -1,3 +1,4 @@
+import { useAuth } from './context/AuthContext'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
@@ -63,37 +64,122 @@ export function Logo({ inverse = false }: { inverse?: boolean }) {
 export function Header() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  const { user, loading, logout } = useAuth()
+
   const links = [
     { label: 'Ana Sayfa', to: '/' },
     { label: 'Ürünler', to: '/urunler' },
-    { label: 'Karşılaştırma', to: '/urunler' },
+    { label: 'Karşılaştırma', to: '/karsilastirma' },
     { label: 'Karar Destek', to: '/#bilgi' },
   ]
+
+  const accountLabel = user?.role === 'admin'
+    ? 'Yönetici Paneli'
+    : user?.role === 'seller'
+      ? 'Satıcı Paneli'
+      : user
+        ? 'Hesabım'
+        : 'Giriş Yap'
+
+  const accountPath = user?.role === 'admin'
+    ? '/yonetici'
+    : user?.role === 'seller'
+      ? '/satici'
+      : '/giris'
+
+  function handleLogout() {
+    logout()
+    setOpen(false)
+    navigate('/')
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur">
       <div className="page-container flex h-20 items-center justify-between">
         <Logo />
+
         <nav className="hidden items-center gap-8 md:flex" aria-label="Ana menü">
           {links.map((link, index) => (
-            <Link key={link.label} to={link.to} className={`nav-link ${(index === 0 ? location.pathname === '/' : location.pathname === '/urunler' && index === 1) ? 'active' : ''}`}>
+            <Link
+              key={link.label}
+              to={link.to}
+              className={`nav-link ${(index === 0 ? location.pathname === '/' : location.pathname === '/urunler' && index === 1) ? 'active' : ''}`}
+            >
               {link.label}
             </Link>
           ))}
         </nav>
-        <a href="#giris" className="hidden rounded-xl border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white md:inline-flex">
-          Giriş Yap
-        </a>
-        <button onClick={() => setOpen(!open)} className="flex size-10 items-center justify-center rounded-lg border border-line text-primary md:hidden" aria-expanded={open} aria-label="Menüyü aç veya kapat">
+
+        <div className="hidden items-center gap-3 md:flex">
+          {!loading && (
+            <>
+              <Link
+                to={accountPath}
+                className="rounded-xl border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+              >
+                {accountLabel}
+              </Link>
+
+              {user && (
+                <button
+                  onClick={handleLogout}
+                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-primary"
+                >
+                  Çıkış Yap
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
+        <button
+          onClick={() => setOpen(!open)}
+          className="flex size-10 items-center justify-center rounded-lg border border-line text-primary md:hidden"
+          aria-expanded={open}
+          aria-label="Menüyü aç veya kapat"
+        >
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-            {open ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            {open
+              ? <path d="m6 6 12 12M18 6 6 18" />
+              : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
         </button>
       </div>
+
       {open && (
         <nav className="border-t border-line bg-white px-5 py-4 md:hidden" aria-label="Mobil menü">
-          {links.map((link) => <Link key={link.label} to={link.to} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 font-medium text-ink hover:bg-surface">{link.label}</Link>)}
-          <a href="#giris" className="mt-2 block rounded-lg bg-primary px-3 py-3 text-center font-semibold text-white">Giriş Yap</a>
+          {links.map(link => (
+            <Link
+              key={link.label}
+              to={link.to}
+              onClick={() => setOpen(false)}
+              className="block rounded-lg px-3 py-3 font-medium text-ink hover:bg-surface"
+            >
+              {link.label}
+            </Link>
+          ))}
+
+          {!loading && (
+            <>
+              <Link
+                to={accountPath}
+                onClick={() => setOpen(false)}
+                className="mt-2 block rounded-lg bg-primary px-3 py-3 text-center font-semibold text-white"
+              >
+                {accountLabel}
+              </Link>
+
+              {user && (
+                <button
+                  onClick={handleLogout}
+                  className="mt-2 block w-full rounded-lg border border-line px-3 py-3 text-center font-semibold text-primary"
+                >
+                  Çıkış Yap
+                </button>
+              )}
+            </>
+          )}
         </nav>
       )}
     </header>
@@ -333,3 +419,4 @@ export default function HomePage() {
     </div>
   )
 }
+

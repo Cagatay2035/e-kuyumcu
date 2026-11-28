@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Footer, Header, ReferenceBar } from '../App'
+import { useComparison } from '../context/ComparisonContext'
 import {
   CATEGORIES,
   PRODUCTS,
@@ -100,7 +101,7 @@ function ProductOfferCard({
           <button
             onClick={onCompare}
             disabled={comparisonDisabled}
-            title={comparisonDisabled ? 'Yalnızca aynı ürün özelliklerine sahip teklifler karşılaştırılabilir.' : undefined}
+            title={comparisonDisabled ? 'En fazla dört, aynı kategori, ağırlık ve saflıktaki teklif seçilebilir.' : undefined}
             className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${selected ? 'bg-accent text-primary' : 'bg-primary text-white hover:bg-primary-soft'} disabled:cursor-not-allowed disabled:bg-line disabled:text-muted`}
           >
             {selected ? 'Karşılaştırmadan Çıkar' : 'Karşılaştırmaya Ekle'}
@@ -113,8 +114,7 @@ function ProductOfferCard({
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [compareIds, setCompareIds] = useState<number[]>([])
-  const [showComparison, setShowComparison] = useState(false)
+  const { compareIds, canAdd, toggleCompare, clearComparison } = useComparison()
   const [expandedId, setExpandedId] = useState<number | null>(() => {
     const id = Number(searchParams.get('urun'))
     return Number.isFinite(id) && id > 0 ? id : null
@@ -140,7 +140,6 @@ export default function ProductsPage() {
 
   const clearFilters = () => {
     setSearchParams({})
-    setCompareIds([])
   }
 
   const results = useMemo(() => {
@@ -165,18 +164,6 @@ export default function ProductsPage() {
       return a.sellingPrice - b.sellingPrice
     })
   }, [category, maxPrice, maxWeight, minPrice, minWeight, purity, search, seller, sort])
-
-  const comparableBase = compareIds.length ? PRODUCTS.find((product) => product.id === compareIds[0]) : null
-  const isComparable = (product: Product) => !comparableBase
-    || (product.category === comparableBase.category && product.weight === comparableBase.weight && product.purity === comparableBase.purity)
-
-  const toggleCompare = (product: Product) => {
-    setCompareIds((current) => {
-      if (current.includes(product.id)) return current.filter((id) => id !== product.id)
-      if (current.length >= 4 || !isComparable(product)) return current
-      return [...current, product.id]
-    })
-  }
 
   return (
     <div className="min-h-screen bg-surface text-ink">
@@ -268,7 +255,7 @@ export default function ProductsPage() {
                       key={product.id}
                       product={product}
                       selected={compareIds.includes(product.id)}
-                      comparisonDisabled={!compareIds.includes(product.id) && (compareIds.length >= 4 || !isComparable(product))}
+                      comparisonDisabled={!canAdd(product)}
                       onCompare={() => toggleCompare(product)}
                       expanded={expandedId === product.id}
                       onExpand={() => setExpandedId(expandedId === product.id ? null : product.id)}
@@ -293,40 +280,16 @@ export default function ProductsPage() {
           <div className="page-container flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold">{compareIds.length}/4 teklif karşılaştırmaya eklendi</p>
-              <p className="mt-1 text-xs text-white/55">Yalnızca aynı ağırlık ve saflıktaki ürünler birlikte seçilebilir.</p>
+              <p className="mt-1 text-xs text-white/55">Yalnızca aynı kategori, ağırlık ve saflıktaki ürünler birlikte seçilebilir.</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setCompareIds([])} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-semibold hover:bg-white/10">Seçimi Temizle</button>
-              <button onClick={() => setShowComparison(true)} disabled={compareIds.length < 2} className="rounded-lg bg-accent px-4 py-2 text-xs font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50">Seçilenleri Karşılaştır</button>
+              <button onClick={clearComparison} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-semibold hover:bg-white/10">Seçimi Temizle</button>
+              {compareIds.length >= 2 ? (
+                <Link to="/karsilastirma" className="rounded-lg bg-accent px-4 py-2 text-xs font-bold text-primary">Seçilenleri Karşılaştır</Link>
+              ) : (
+                <button disabled className="rounded-lg bg-accent px-4 py-2 text-xs font-bold text-primary opacity-50 cursor-not-allowed">Seçilenleri Karşılaştır</button>
+              )}
             </div>
-          </div>
-        </div>
-      )}
-      {showComparison && (
-        <div className="fixed inset-0 z-[60] flex items-end bg-primary/60 p-0 backdrop-blur-sm sm:items-center sm:justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Teklif karşılaştırması">
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-t-2xl bg-white p-5 shadow-search sm:rounded-2xl sm:p-7">
-            <div className="mb-6 flex items-start justify-between gap-4">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-gold-dark">Karşılaştırma</p><h2 className="mt-1 text-2xl font-bold text-primary">Seçili teklifler</h2></div>
-              <button onClick={() => setShowComparison(false)} className="flex size-9 items-center justify-center rounded-lg border border-line text-lg text-muted hover:text-primary" aria-label="Karşılaştırmayı kapat">×</button>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {compareIds.map((id) => {
-                const product = PRODUCTS.find((item) => item.id === id)!
-                return (
-                  <article key={id} className="rounded-xl border border-line p-4">
-                    <p className="text-sm font-bold text-primary">{product.seller}</p>
-                    <p className="mt-1 text-xs text-muted">{product.name}</p>
-                    <p className="mt-4 text-xl font-bold text-primary">{formatCurrency(product.sellingPrice)}</p>
-                    <dl className="mt-4 space-y-2 border-t border-line pt-4 text-xs">
-                      <div className="flex justify-between gap-2"><dt className="text-muted">Teorik değer</dt><dd className="font-semibold">{formatCurrency(theoreticalValue(product))}</dd></div>
-                      <div className="flex justify-between gap-2"><dt className="text-muted">Prim oranı</dt><dd className="font-semibold text-gold-dark">%{formatNumber(premiumPercentage(product), 1)}</dd></div>
-                      <div className="flex justify-between gap-2"><dt className="text-muted">Güncelleme</dt><dd className="font-semibold">{product.updatedAt.split(', ')[1]}</dd></div>
-                    </dl>
-                  </article>
-                )
-              })}
-            </div>
-            <p className="mt-5 rounded-lg bg-accent-pale p-3 text-xs text-gold-dark">Bu karşılaştırma yalnızca gösterim verileri içerir ve yatırım tavsiyesi değildir.</p>
           </div>
         </div>
       )}

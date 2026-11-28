@@ -1,5 +1,5 @@
-export const PURE_GOLD_REFERENCE_PRICE = 3168.4
-export const DEMO_UPDATED_AT = '18 Haziran 2026, 10:42'
+export let PURE_GOLD_REFERENCE_PRICE = 3168.4
+export let DEMO_UPDATED_AT = '18 Haziran 2026, 10:42'
 
 export const CATEGORIES = ['Gram Altın', 'Çeyrek Altın', 'Yarım Altın', 'Tam Altın', 'Düz Bilezik'] as const
 export type Category = (typeof CATEGORIES)[number]
@@ -14,6 +14,7 @@ export type Product = {
   sellingPrice: number
   updatedAt: string
   updatedOrder: number
+  anomaly?: boolean
 }
 
 const offers: Product[] = [
@@ -55,11 +56,11 @@ export function premiumPercentage(product: Pick<Product, 'weight' | 'purity' | '
 }
 
 export function purityLabel(purity: number) {
-  return purity === 0.995 ? '24 Ayar' : purity === 0.916 ? '22 Ayar' : `%${formatNumber(purity * 100, 1)} saflık`
+  return purity === 1 ? '24 Ayar' : Math.abs(purity - 22/24) < 0.00001 ? '22 Ayar' : `%${formatNumber(purity * 100, 1)} saflık`
 }
 
 export function caratLabel(purity: number) {
-  return purity === 0.995 ? '24K' : purity === 0.916 ? '22K' : `${formatNumber(purity * 24, 1)}K`
+  return purity === 1 ? '24K' : Math.abs(purity - 22/24) < 0.00001 ? '22K' : `${formatNumber(purity * 24, 1)}K`
 }
 
 export function formatCurrency(value: number) {
@@ -71,6 +72,14 @@ export function formatNumber(value: number, digits = 2) {
 }
 
 export function isAnomalous(product: Product) {
-  const percentage = premiumPercentage(product)
-  return percentage < 0 || percentage > 10
+  return product.anomaly === true
+}
+
+export async function loadMarket() {
+  const [market, reference] = await Promise.all([fetch('/api/market'), fetch('/api/reference')])
+  if (!market.ok || !reference.ok) throw new Error('API erişilemiyor')
+  const rows = await market.json(), ref = await reference.json()
+  PURE_GOLD_REFERENCE_PRICE = Number(ref.price)
+  DEMO_UPDATED_AT = new Date(ref.observed_at).toLocaleString('tr-TR')
+  PRODUCTS.splice(0, PRODUCTS.length, ...rows.map((r:any) => ({id:r.id,name:r.name,category:r.category,seller:r.seller,weight:Number(r.weight),purity:Number(r.carat)/24,sellingPrice:Number(r.price),updatedAt:new Date(r.observed_at).toLocaleString('tr-TR'),updatedOrder:new Date(r.observed_at).getTime(),anomaly:r.anomaly})))
 }

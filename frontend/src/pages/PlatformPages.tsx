@@ -1,0 +1,672 @@
+import { useState, useEffect, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { api } from '../api'
+import { useComparison } from '../context/ComparisonContext'
+import { useAuth } from '../context/AuthContext'
+
+const btn = 'rounded-xl bg-primary px-4 py-3 text-white font-semibold disabled:opacity-50'
+const field = 'rounded-xl border border-line bg-white p-3 w-full'
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function Frame({ title, children }: { title: string; children: ReactNode }) {
+  const { user, logout, loading } = useAuth()
+  const nav = useNavigate()
+
+  return (
+    <main className="min-h-screen bg-surface p-6 text-primary">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <nav className="flex flex-wrap items-center gap-4 text-sm font-semibold">
+          <Link to="/">Ana Sayfa</Link>
+          <Link to="/urunler">Ürünler</Link>
+          <Link to="/karsilastirma">Karşılaştırma</Link>
+
+          {!loading && (
+            user ? (
+              <>
+                {user.role === 'seller' && (
+                  <Link to="/satici">Satıcı Paneli</Link>
+                )}
+
+                {user.role === 'admin' && (
+                  <Link to="/yonetici">Yönetici Paneli</Link>
+                )}
+
+                <span className="text-muted">{user.email}</span>
+
+                <button
+                  onClick={() => {
+                    logout()
+                    nav('/giris')
+                  }}
+                >
+                  Çıkış Yap
+                </button>
+              </>
+            ) : (
+              <Link to="/giris">Giriş Yap</Link>
+            )
+          )}
+        </nav>
+
+        <h1 className="text-3xl font-bold">{title}</h1>
+
+        <p className="text-sm text-muted">
+          Geliştirme ortamı · Sentetik demo verileri
+        </p>
+
+        {children}
+      </div>
+    </main>
+  )
+}
+
+export function AuthPage() {
+  const [register, setRegister] = useState(false)
+  const [email, E] = useState('')
+  const [password, P] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [role, R] = useState('buyer')
+  const [name, N] = useState('')
+  const [error, S] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  const { login, logout, user, loading } = useAuth()
+  const nav = useNavigate()
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    S('')
+
+    if (register && (!firstName.trim() || !lastName.trim())) {
+      S('Ad ve soyad zorunludur.')
+      return
+    }
+
+    if (register && role === 'seller' && !name.trim()) {
+      S('Mağaza adı zorunludur.')
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      const d = await api(
+        register ? '/register' : '/login',
+        'POST',
+        {
+          email: email.trim(),
+          password,
+          ...(register ? {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            role,
+            name: name.trim()
+          } : {})
+        }
+      )
+
+      const currentUser = await login(d.token)
+
+      nav(
+        currentUser.role === 'admin'
+          ? '/yonetici'
+          : currentUser.role === 'seller'
+            ? '/satici'
+            : '/urunler'
+      )
+    } catch (e) {
+      S(errorMessage(e))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <Frame title="Hesap">
+        <p>Oturum kontrol ediliyor...</p>
+      </Frame>
+    )
+  }
+
+  if (user) {
+    return (
+      <Frame title="Hesabım">
+        <div className="max-w-md space-y-4 rounded-2xl bg-white p-6">
+
+          <div>
+            <p className="text-sm text-muted">Ad</p>
+            <p className="font-semibold">
+              {user.first_name || 'Belirtilmemiş'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-sm text-muted">Soyad</p>
+            <p className="font-semibold">
+              {user.last_name || 'Belirtilmemiş'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-sm text-muted">E-posta adresi</p>
+            <p className="font-semibold">{user.email}</p>
+          </div>
+
+          <div>
+            <p className="text-sm text-muted">Hesap türü</p>
+            <p className="font-semibold">
+              {user.role === 'admin'
+                ? 'Yönetici'
+                : user.role === 'seller'
+                  ? 'Satıcı'
+                  : 'Alıcı'}
+            </p>
+          </div>
+
+          <Link
+            className={`${btn} block text-center`}
+            to={
+              user.role === 'admin'
+                ? '/yonetici'
+                : user.role === 'seller'
+                  ? '/satici'
+                  : '/urunler'
+            }
+          >
+            {user.role === 'buyer'
+              ? 'Ürünleri İncele'
+              : 'Panele Git'}
+          </Link>
+
+          <button
+            className="w-full rounded-xl border border-line px-4 py-3 font-semibold"
+            onClick={() => {
+              logout()
+              S('')
+              P('')
+              setRegister(false)
+            }}
+          >
+            Çıkış Yap
+          </button>
+        </div>
+      </Frame>
+    )
+  }
+
+  return (
+    <Frame title={register ? 'Kayıt Ol' : 'Giriş Yap'}>
+      <form
+        onSubmit={submit}
+        className="max-w-md space-y-4 rounded-2xl bg-white p-6"
+      >
+        {register && (
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              className={field}
+              type="text"
+              placeholder="Ad"
+              aria-label="Ad"
+              autoComplete="given-name"
+              maxLength={80}
+              required
+              value={firstName}
+              onChange={e => setFirstName(e.target.value)}
+            />
+
+            <input
+              className={field}
+              type="text"
+              placeholder="Soyad"
+              aria-label="Soyad"
+              autoComplete="family-name"
+              maxLength={80}
+              required
+              value={lastName}
+              onChange={e => setLastName(e.target.value)}
+            />
+          </div>
+        )}
+
+        <input
+          className={field}
+          type="email"
+          placeholder="E-posta"
+          aria-label="E-posta"
+          autoComplete="email"
+          maxLength={254}
+          required
+          value={email}
+          onChange={e => E(e.target.value)}
+        />
+
+        <input
+          className={field}
+          type="password"
+          minLength={8}
+          maxLength={128}
+          required
+          placeholder="Parola"
+          aria-label="Parola"
+          autoComplete={register ? 'new-password' : 'current-password'}
+          value={password}
+          onChange={e => P(e.target.value)}
+        />
+
+        {register && (
+          <>
+            <select
+              className={field}
+              aria-label="Hesap türü"
+              value={role}
+              onChange={e => R(e.target.value)}
+            >
+              <option value="buyer">Alıcı</option>
+              <option value="seller">Satıcı</option>
+            </select>
+
+            {role === 'seller' && (
+              <input
+                className={field}
+                required
+                maxLength={120}
+                placeholder="Mağaza adı"
+                aria-label="Mağaza adı"
+                value={name}
+                onChange={e => N(e.target.value)}
+              />
+            )}
+          </>
+        )}
+
+        <button className={btn} disabled={submitting}>
+          {submitting
+            ? 'İşlem yapılıyor...'
+            : register
+              ? 'Kayıt Ol'
+              : 'Giriş Yap'}
+        </button>
+
+        <button
+          type="button"
+          className="block underline"
+          onClick={() => {
+            setRegister(!register)
+            S('')
+          }}
+        >
+          {register ? 'Giriş yap' : 'Yeni hesap oluştur'}
+        </button>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
+      </form>
+    </Frame>
+  )
+}
+
+export function SellerPage() {
+  const [data, D] = useState<any>(null)
+  const [catalog, C] = useState<any[]>([])
+  const [error, E] = useState('')
+  const [name, N] = useState('')
+  const [after, A] = useState('')
+  const [product, P] = useState('')
+  const [price, V] = useState('')
+
+  async function load() {
+    try {
+      const d = await api('/seller')
+      D(d)
+      N(d.profile.name)
+      A(d.profile.after_sales || '')
+
+      const c = await api('/catalog')
+      C(c)
+      P(x => x || String(c[0]?.id || ''))
+    } catch (e) {
+      E(errorMessage(e))
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function action(path: string, body: unknown) {
+    try {
+      await api(path, 'PUT', body)
+      await load()
+      E('Kaydedildi')
+    } catch (e) {
+      E(errorMessage(e))
+    }
+  }
+
+  return (
+    <Frame title="Satıcı Paneli">
+      <p role="status">{error}</p>
+
+      {data && (
+        <>
+          <form
+            className="bg-white rounded-2xl p-5 space-y-3"
+            onSubmit={e => {
+              e.preventDefault()
+              action('/seller/profile', {
+                name,
+                after_sales: after
+              })
+            }}
+          >
+            <h2 className="font-bold">
+              Profil · {data.profile.verified
+                ? 'Doğrulandı'
+                : 'Onay bekliyor'}
+            </h2>
+
+            <input
+              className={field}
+              value={name}
+              required
+              onChange={e => N(e.target.value)}
+            />
+
+            <textarea
+              className={field}
+              placeholder="İade ve satış sonrası hizmet"
+              value={after}
+              onChange={e => A(e.target.value)}
+            />
+
+            <button className={btn}>Profili Kaydet</button>
+          </form>
+
+          <form
+            className="bg-white rounded-2xl p-5 space-y-3"
+            onSubmit={e => {
+              e.preventDefault()
+
+              action('/seller/offer', {
+                product_id: Number(product),
+                price: Number(price),
+                active: true
+              })
+            }}
+          >
+            <h2 className="font-bold">
+              Teklif ekle / fiyat güncelle
+            </h2>
+
+            <select
+              className={field}
+              value={product}
+              onChange={e => P(e.target.value)}
+            >
+              {catalog.map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+
+            <input
+              className={field}
+              type="number"
+              min="0.01"
+              step="0.01"
+              required
+              placeholder="Fiyat (TL)"
+              value={price}
+              onChange={e => V(e.target.value)}
+            />
+
+            <button className={btn}>Kaydet</button>
+          </form>
+
+          {data.offers.map((o: any) => (
+            <div
+              key={o.id}
+              className="bg-white rounded-xl p-4 flex flex-wrap items-center gap-4"
+            >
+              <span>
+                {o.name} · {o.price} TL · {o.active
+                  ? 'Aktif'
+                  : 'Pasif'}
+              </span>
+
+              <button
+                className={btn}
+                onClick={() => {
+                  P(String(o.product_id))
+                  V(String(o.price))
+                }}
+              >
+                Düzenle
+              </button>
+
+              <button
+                className={btn}
+                onClick={() =>
+                  action('/seller/offer', {
+                    product_id: o.product_id,
+                    price: Number(o.price),
+                    active: !o.active
+                  })
+                }
+              >
+                {o.active ? 'Pasifleştir' : 'Etkinleştir'}
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </Frame>
+  )
+}
+
+export function AdminPage() {
+  const [data, D] = useState<any>(null)
+  const [error, E] = useState('')
+
+  async function load() {
+    try {
+      D(await api('/admin'))
+    } catch (e) {
+      E(errorMessage(e))
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function action(path: string) {
+    try {
+      await api(path, 'PUT')
+      await load()
+    } catch (e) {
+      E(errorMessage(e))
+    }
+  }
+
+  return (
+    <Frame title="Yönetici Paneli">
+      <p role="alert">{error}</p>
+
+      {data && (
+        <>
+          <p>
+            {data.sellers.length} satıcı · {data.offers.length} teklif
+          </p>
+
+          <h2 className="font-bold">Satıcı doğrulama</h2>
+
+          {data.sellers.map((s: any) => (
+            <div
+              className="bg-white p-4 rounded-xl flex flex-wrap gap-4 items-center"
+              key={s.id}
+            >
+              <span>
+                {s.name} · {s.after_sales || 'Hizmet bilgisi eksik'}
+              </span>
+
+              <button
+                className={btn}
+                onClick={() =>
+                  action(`/admin/seller/${s.id}?verified=${!s.verified}`)
+                }
+              >
+                {s.verified ? 'Onayı kaldır' : 'Doğrula'}
+              </button>
+            </div>
+          ))}
+
+          <h2 className="font-bold">İlan denetimi</h2>
+
+          {data.offers.map((o: any) => (
+            <div
+              className="bg-white p-4 rounded-xl flex flex-wrap gap-4 items-center"
+              key={o.id}
+            >
+              <span>
+                {o.name} · {o.seller} · {o.price} TL ·{' '}
+                {o.reviewed ? 'İncelendi' : 'İncelenmedi'}
+              </span>
+
+              <button
+                className={btn}
+                onClick={() =>
+                  action(`/admin/offer/${o.id}?active=true`)
+                }
+              >
+                Onayla
+              </button>
+
+              <button
+                className={btn}
+                onClick={() =>
+                  action(`/admin/offer/${o.id}?active=false`)
+                }
+              >
+                Gizle
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </Frame>
+  )
+}
+
+export function DecisionPage() {
+  const { selectedProducts } = useComparison()
+  const [weights, W] = useState([4, 2, 3, 1])
+  const [result, R] = useState<any>(null)
+  const [error, E] = useState('')
+
+  const names = [
+    'Satış fiyatı',
+    'Güncellik',
+    'Satıcı doğrulanabilirliği',
+    'Satış sonrası hizmet'
+  ]
+
+  async function calculate() {
+    try {
+      E('')
+
+      R(await api('/rank', 'POST', {
+        ids: selectedProducts.map(p => p.id),
+        pairwise: weights.map(a => weights.map(b => a / b))
+      }))
+    } catch (e) {
+      R(null)
+      E(errorMessage(e))
+    }
+  }
+
+  return (
+    <Frame title="Karar Destek Sistemi">
+      <div className="rounded-2xl bg-white p-6 space-y-4">
+        <p>
+          Seçilen teklifler:{' '}
+          {selectedProducts.map(p => p.seller).join(', ') || 'Yok'}
+        </p>
+
+        <p>
+          Fiyat ve fiyat primi çift sayılmaması için yalnızca satış
+          fiyatı kullanılır. Başlangıç ağırlıkları örnektir.
+        </p>
+
+        {names.map((n, i) => (
+          <label className="block" key={n}>
+            {n}: {weights[i]}
+
+            <input
+              className="block w-full accent-primary"
+              type="range"
+              min="1"
+              max="9"
+              value={weights[i]}
+              onChange={e => {
+                W(w => w.map((v, j) =>
+                  j === i ? Number(e.target.value) : v
+                ))
+
+                R(null)
+              }}
+            />
+          </label>
+        ))}
+
+        <button
+          className={btn}
+          disabled={selectedProducts.length < 2}
+          onClick={calculate}
+        >
+          AHP ve TOPSIS ile sırala
+        </button>
+
+        <p role="alert">{error}</p>
+
+        {result && (
+          <>
+            <p>
+              Tutarlılık oranı: {result.consistency_ratio.toFixed(4)}
+            </p>
+
+            <p>
+              Ağırlıklar:{' '}
+              {result.weights.map((w: number) =>
+                `%${(w * 100).toFixed(1)}`
+              ).join(' / ')}
+            </p>
+
+            {result.ranking.map((r: any, i: number) => (
+              <p key={r.id}>
+                {i + 1}. {r.seller} — {r.score.toFixed(4)}
+              </p>
+            ))}
+
+            <p>
+              Uygun olmayan teklifler:{' '}
+              {result.excluded.join(', ') || 'Yok'}
+            </p>
+          </>
+        )}
+      </div>
+    </Frame>
+  )
+}
