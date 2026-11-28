@@ -71,7 +71,6 @@ export function Header() {
     { label: 'Ana Sayfa', to: '/' },
     { label: 'Ürünler', to: '/urunler' },
     { label: 'Karşılaştırma', to: '/karsilastirma' },
-    { label: 'Karar Destek', to: '/#bilgi' },
   ]
 
   const accountLabel = user?.role === 'admin'
