@@ -279,7 +279,7 @@ function ProductCard({ product, best }: { product: Product; best?: boolean }) {
     <article className={`relative rounded-2xl border bg-white p-5 shadow-card sm:p-6 ${best ? 'border-accent' : 'border-line'}`}>
       {best && <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-primary">En düşük prim</span>}
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-accent">{caratLabel(product.purity)}</span>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-accent">{caratLabel(product.carat)}</span>
         <div>
           <h3 className="font-bold text-primary">{product.name}</h3>
           <p className="mt-1 text-sm text-muted">{product.seller}</p>
@@ -290,7 +290,7 @@ function ProductCard({ product, best }: { product: Product; best?: boolean }) {
         <p className="mt-1 text-2xl font-bold tracking-tight text-primary">{formatCurrency(product.sellingPrice)}</p>
       </div>
       <dl className="space-y-3 text-sm">
-        <div className="flex items-center justify-between"><dt className="text-muted">Ağırlık / saflık</dt><dd className="font-semibold text-ink">{formatNumber(product.weight)} gr / {caratLabel(product.purity)}</dd></div>
+        <div className="flex items-center justify-between"><dt className="text-muted">Ağırlık / ayar</dt><dd className="font-semibold text-ink">{formatNumber(product.weight)} gr / {caratLabel(product.carat)}</dd></div>
         <div className="flex items-center justify-between"><dt className="text-muted">Teorik altın değeri</dt><dd className="font-semibold text-ink">{formatCurrency(theoretical)}</dd></div>
         <div className="flex items-center justify-between"><dt className="text-muted">Fiyat primi</dt><dd className="font-semibold text-gold-dark">{premium >= 0 ? '+' : ''}{formatCurrency(premium)} <span className="text-xs">(%{formatNumber(premiumRate, 1)})</span></dd></div>
       </dl>

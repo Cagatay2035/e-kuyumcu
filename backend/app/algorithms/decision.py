@@ -1,10 +1,17 @@
 import numpy as np
 
 
-def theoretical_value(weight, carat, reference):
+def theoretical_value(weight, carat, reference, purity=None):
     if weight <= 0 or not 0 < carat <= 24 or reference <= 0:
         raise ValueError('Invalid gold specifications')
-    return weight * carat / 24 * reference
+
+    if purity is None:
+        purity = carat / 24
+
+    if not 0 < purity <= 1:
+        raise ValueError('Invalid gold purity')
+
+    return weight * purity * reference
 
 
 def anomalies(prices):

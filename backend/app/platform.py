@@ -141,10 +141,10 @@ def review(id:int,active:bool,u=Depends(current)):
 
 def enriched():
     with db() as c:
-        rows=c.execute('SELECT o.*,p.name,p.category,p.carat,p.weight,s.name AS seller,s.verified,s.after_sales FROM offers o JOIN products p ON p.id=o.product_id JOIN sellers s ON s.id=o.seller_id WHERE o.active ORDER BY o.id').fetchall()
+        rows=c.execute('SELECT o.*,p.name,p.category,p.carat,p.weight,COALESCE(p.purity,p.carat/24) AS purity,s.name AS seller,s.verified,s.after_sales FROM offers o JOIN products p ON p.id=o.product_id JOIN sellers s ON s.id=o.seller_id WHERE o.active ORDER BY o.id').fetchall()
         ref=c.execute('SELECT * FROM reference_prices ORDER BY observed_at DESC LIMIT 1').fetchone()
     groups={}
-    for r in rows: groups.setdefault((r['category'],r['carat'],r['weight']),[]).append(r)
+    for r in rows: groups.setdefault((r['category'],r['carat'],r['weight'],r['purity'],r['synthetic']),[]).append(r)
     for g in groups.values():
         result=anomalies([float(r['price']) for r in g])
         for r,flag in zip(g,result['flags']):
@@ -162,7 +162,7 @@ class Ranking(BaseModel):
 @router.post('/rank')
 def rank(b:Ranking):
     rows=[r for r in enriched() if r['id'] in b.ids]
-    if len(rows)!=len(set(b.ids)) or len({(r['category'],r['carat'],r['weight']) for r in rows})!=1: raise HTTPException(422,'Teklifler karşılaştırılabilir değil')
+    if len(rows)!=len(set(b.ids)) or len({(r['category'],r['carat'],r['weight'],r['purity'],r['synthetic']) for r in rows})!=1: raise HTTPException(422,'Teklifler karşılaştırılabilir değil')
     eligible=[r for r in rows if r['eligible']]
     excluded=[r['id'] for r in rows if not r['eligible']]
     if len(eligible)<2: raise HTTPException(422,'En az iki güncel, doğrulanmış ve eksiksiz teklif gerekli')

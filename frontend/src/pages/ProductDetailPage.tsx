@@ -58,6 +58,7 @@ function PriceChart({ product }: { product: Product }) {
         .filter(row => {
           const time = new Date(row.observed_at).getTime()
           return (
+            row.synthetic === product.synthetic &&
             time >= Date.now() - period * 86400000 &&
             Number.isFinite(Number(row.price))
           )
@@ -66,7 +67,7 @@ function PriceChart({ product }: { product: Product }) {
           label: new Date(row.observed_at).toLocaleString('tr-TR'),
           value: Number(row.price),
         })),
-    [rows, period]
+    [rows, period, product.synthetic]
   )
 
   const minimum = Math.min(...history.map(point => point.value))
@@ -305,7 +306,7 @@ export default function ProductDetailPage() {
           </h1>
 
           <p className="mt-3 text-sm text-muted">
-            Aradığınız demo teklif kaldırılmış veya geçersiz olabilir.
+            Aradığınız teklif kaldırılmış veya geçersiz olabilir.
           </p>
 
           <Link
@@ -332,7 +333,9 @@ export default function ProductDetailPage() {
       offer.id !== product.id &&
       offer.category === product.category &&
       offer.weight === product.weight &&
-      offer.purity === product.purity
+      offer.purity === product.purity &&
+      offer.carat === product.carat &&
+      offer.synthetic === product.synthetic
   )
 
   return (
@@ -386,7 +389,7 @@ export default function ProductDetailPage() {
                 <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
                   <div className="flex items-start gap-4">
                     <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-accent">
-                      {caratLabel(product.purity)}
+                      {caratLabel(product.carat)}
                     </span>
 
                     <div>
@@ -428,14 +431,14 @@ export default function ProductDetailPage() {
                   <div>
                     <dt className="text-xs text-muted">Ayar</dt>
                     <dd className="mt-1 font-semibold text-primary">
-                      {purityLabel(product.purity)}
+                      {caratLabel(product.carat)}
                     </dd>
                   </div>
 
                   <div>
                     <dt className="text-xs text-muted">Saflık</dt>
                     <dd className="mt-1 font-semibold text-primary">
-                      %{formatNumber(product.purity * 100, 1)}
+                      {purityLabel(product.purity)}
                     </dd>
                   </div>
 
@@ -463,7 +466,7 @@ export default function ProductDetailPage() {
                   </div>
 
                   <p className="text-xs text-muted">
-                    Tüm sonuçlar ortak demo veri formülünü kullanır.
+                    Tüm sonuçlar ortak altın değeri hesaplama formülünü kullanır.
                   </p>
                 </div>
 
@@ -512,7 +515,7 @@ export default function ProductDetailPage() {
 
                       <p className="mt-1 text-xs leading-5 text-muted">
                         {formatNumber(product.weight)} gr × %
-                        {formatNumber(product.purity * 100, 1)} saflık ={' '}
+                        {formatNumber(product.purity * 100, 2)} saflık ={' '}
                         {formatNumber(product.weight * product.purity, 3)}{' '}
                         gr saf altın
                       </p>
@@ -685,7 +688,7 @@ export default function ProductDetailPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-line bg-white p-6 text-sm text-muted">
-                Aynı ağırlık ve saflıkta başka demo teklif bulunmuyor.
+                Aynı özelliklere ve veri türüne sahip başka teklif bulunmuyor.
               </div>
             )}
           </section>

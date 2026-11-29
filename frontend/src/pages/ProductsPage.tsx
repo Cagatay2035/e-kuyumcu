@@ -16,7 +16,7 @@ import {
   theoreticalValue,
 } from '../data/products'
 
-const sellers = [...new Set(PRODUCTS.map((product) => product.seller))]
+
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -59,7 +59,7 @@ function ProductOfferCard({
     <article className={`rounded-2xl border bg-white p-5 shadow-card transition-colors sm:p-6 ${selected ? 'border-accent ring-1 ring-accent/30' : 'border-line'}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-bold text-accent">{caratLabel(product.purity)}</span>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-bold text-accent">{caratLabel(product.carat)}</span>
           <div className="min-w-0">
             <h2 className="font-bold text-primary">{product.name}</h2>
             <p className="mt-1 truncate text-sm text-muted">{product.seller}</p>
@@ -74,13 +74,13 @@ function ProductOfferCard({
       {anomaly && (
         <div className="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
           <WarningIcon />
-          <p><strong>Fiyat uyarısı:</strong> Bu teklif, demo veri aralığının dışında görünüyor. Bu durum tek başına hata veya usulsüzlük kanıtı değildir.</p>
+          <p><strong>Fiyat uyarısı:</strong> Bu teklif, karşılaştırılabilir tekliflerin fiyat aralığının dışında görünüyor. Bu durum tek başına hata veya usulsüzlük kanıtı değildir.</p>
         </div>
       )}
 
       <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 border-y border-line py-5 text-sm">
         <div><dt className="text-xs text-muted">Ağırlık</dt><dd className="mt-1 font-semibold text-ink">{formatNumber(product.weight)} gr</dd></div>
-        <div><dt className="text-xs text-muted">Saflık</dt><dd className="mt-1 font-semibold text-ink">{purityLabel(product.purity)} (%{formatNumber(product.purity * 100, 1)})</dd></div>
+        <div><dt className="text-xs text-muted">Saflık</dt><dd className="mt-1 font-semibold text-ink">{purityLabel(product.purity)}</dd></div>
         <div><dt className="text-xs text-muted">Teorik değer</dt><dd className="mt-1 font-semibold text-ink">{formatCurrency(theoretical)}</dd></div>
         <div><dt className="text-xs text-muted">Fiyat primi</dt><dd className="mt-1 font-semibold text-gold-dark">{premium >= 0 ? '+' : ''}{formatCurrency(premium)} <span className="text-xs">(%{formatNumber(premiumRate, 1)})</span></dd></div>
       </dl>
@@ -88,7 +88,7 @@ function ProductOfferCard({
       {expanded && (
         <div className="mt-4 rounded-xl bg-surface p-4 text-xs leading-5 text-muted">
           <p className="font-semibold text-primary">Hesaplama detayı</p>
-          <p className="mt-1">{formatNumber(product.weight)} gr × %{formatNumber(product.purity * 100, 1)} saflık × saf altın referans fiyatı = {formatCurrency(theoretical)}</p>
+          <p className="mt-1">{formatNumber(product.weight)} gr × %{formatNumber(product.purity * 100, 2)} saflık × saf altın referans fiyatı = {formatCurrency(theoretical)}</p>
           <p className="mt-1">Satış fiyatı − teorik değer = {formatCurrency(premium)} fiyat primi</p>
         </div>
       )}
@@ -101,7 +101,7 @@ function ProductOfferCard({
           <button
             onClick={onCompare}
             disabled={comparisonDisabled}
-            title={comparisonDisabled ? 'En fazla dört, aynı kategori, ağırlık ve saflıktaki teklif seçilebilir.' : undefined}
+            title={comparisonDisabled ? 'En fazla dört, aynı kategori, ayar, ağırlık, saflık ve veri türündeki teklif seçilebilir.' : undefined}
             className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${selected ? 'bg-accent text-primary' : 'bg-primary text-white hover:bg-primary-soft'} disabled:cursor-not-allowed disabled:bg-line disabled:text-muted`}
           >
             {selected ? 'Karşılaştırmadan Çıkar' : 'Karşılaştırmaya Ekle'}
@@ -113,6 +113,8 @@ function ProductOfferCard({
 }
 
 export default function ProductsPage() {
+  const sellers = [...new Set(PRODUCTS.map((product) => product.seller))].sort()
+  const purities = [...new Set(PRODUCTS.map((product) => product.purity))].sort((a, b) => b - a)
   const [searchParams, setSearchParams] = useSearchParams()
   const { compareIds, canAdd, toggleCompare, clearComparison } = useComparison()
   const [expandedId, setExpandedId] = useState<number | null>(() => {
@@ -206,8 +208,7 @@ export default function ProductsPage() {
                 <FilterField label="Altın saflığı">
                   <select value={purity} onChange={(event) => updateFilter('saflik', event.target.value)} className="filter-control">
                     <option value="">Tüm saflıklar</option>
-                    <option value="0.995">24 Ayar (%99,5)</option>
-                    <option value="0.916">22 Ayar (%91,6)</option>
+                    {purities.map((item) => <option key={item} value={item}>{purityLabel(item)}</option>)}
                   </select>
                 </FilterField>
                 <FilterField label="Satıcı">
@@ -280,7 +281,7 @@ export default function ProductsPage() {
           <div className="page-container flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold">{compareIds.length}/4 teklif karşılaştırmaya eklendi</p>
-              <p className="mt-1 text-xs text-white/55">Yalnızca aynı kategori, ağırlık ve saflıktaki ürünler birlikte seçilebilir.</p>
+              <p className="mt-1 text-xs text-white/55">Yalnızca aynı kategori, ayar, ağırlık, saflık ve veri türündeki ürünler birlikte seçilebilir.</p>
             </div>
             <div className="flex gap-2">
               <button onClick={clearComparison} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-semibold hover:bg-white/10">Seçimi Temizle</button>

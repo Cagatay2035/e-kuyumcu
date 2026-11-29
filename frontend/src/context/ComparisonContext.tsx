@@ -27,6 +27,8 @@ function sameSpecifications(first: Product, second: Product) {
   return first.category === second.category
     && first.weight === second.weight
     && first.purity === second.purity
+    && first.carat === second.carat
+    && first.synthetic === second.synthetic
 }
 
 function loadComparison(): number[] {

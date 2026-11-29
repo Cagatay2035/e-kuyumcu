@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS sellers (
 CREATE TABLE IF NOT EXISTS products (
  id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL CHECK (category IN ('Gram Altın','Çeyrek Altın','Yarım Altın','Tam Altın','Düz Bilezik')),
  carat NUMERIC NOT NULL CHECK (carat > 0 AND carat <= 24), weight NUMERIC NOT NULL CHECK (weight > 0),
+ purity NUMERIC CHECK (purity > 0 AND purity <= 1),
  brand TEXT NOT NULL DEFAULT '', workmanship TEXT NOT NULL DEFAULT '', UNIQUE(category,carat,weight,brand,workmanship)
 );
 CREATE TABLE IF NOT EXISTS reference_prices (

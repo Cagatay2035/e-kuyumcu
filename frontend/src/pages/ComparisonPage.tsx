@@ -9,6 +9,7 @@ import {
   premiumAmount,
   premiumPercentage,
   purityLabel,
+  caratLabel,
   isAnomalous,
 } from '../data/products'
 
@@ -171,7 +172,7 @@ export default function ComparisonPage() {
               {first && (
                 <p className="mt-1 text-xs text-muted">
                   {first.name} · {formatNumber(first.weight)} gr ·{' '}
-                  {purityLabel(first.purity)}
+                  {caratLabel(first.carat)} · {purityLabel(first.purity)}
                 </p>
               )}
             </div>
@@ -211,7 +212,7 @@ export default function ComparisonPage() {
               </h2>
 
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted">
-                Karşılaştırma yapabilmek için aynı kategori, ağırlık ve
+                Karşılaştırma yapabilmek için aynı kategori, ayar, ağırlık, veri türü ve
                 saflıktaki en az iki altın teklifini seçin.
               </p>
 
@@ -361,9 +362,19 @@ export default function ComparisonPage() {
                             `${formatNumber(product.weight)} gr`,
                         },
                         {
+                          label: 'Ayar',
+                          value: (product: Product) =>
+                            caratLabel(product.carat),
+                        },
+                        {
                           label: 'Saflık',
                           value: (product: Product) =>
-                            `${purityLabel(product.purity)} (%${formatNumber(product.purity * 100, 1)})`,
+                            purityLabel(product.purity),
+                        },
+                        {
+                          label: 'Veri türü',
+                          value: (product: Product) =>
+                            product.synthetic ? 'Sentetik' : 'Gerçek',
                         },
                         {
                           label: 'Teorik değer',
@@ -438,8 +449,8 @@ export default function ComparisonPage() {
                               }`}
                             >
                               {isAnomalous(product)
-                                ? 'Demo fiyat uyarısı'
-                                : 'Demo uyarısı yok'}
+                                ? 'Fiyat uyarısı'
+                                : 'Fiyat uyarısı yok'}
                             </span>
                           </td>
                         ))}
