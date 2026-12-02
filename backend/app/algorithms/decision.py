@@ -59,3 +59,15 @@ def topsis(matrix, weights, benefits):
     dm = np.linalg.norm(v - worst, axis=1)
     scores = np.divide(dm, dp + dm, out=np.full(len(a), .5), where=(dp + dm) != 0)
     return scores.tolist()
+
+
+def isolation_anomalies(features, min_samples=8):
+    from sklearn.ensemble import IsolationForest
+    x = np.asarray(features, dtype=float)
+    if x.ndim != 2 or not np.isfinite(x).all():
+        raise ValueError('Invalid features')
+    if len(x) < min_samples:
+        return {'status': 'insufficient_data', 'flags': [False]*len(x), 'scores': [None]*len(x)}
+    model = IsolationForest(n_estimators=100, contamination='auto', random_state=42, n_jobs=1)
+    model.fit(x)
+    return {'status': 'evaluated', 'flags': (model.predict(x)==-1).tolist(), 'scores': (-model.decision_function(x)).tolist()}

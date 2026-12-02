@@ -1,0 +1,17 @@
+test_ahp (test_decision.DecisionTests.test_ahp) ... ok
+test_gold (test_decision.DecisionTests.test_gold) ... ok
+test_gold_purity_995 (test_decision.DecisionTests.test_gold_purity_995) ... ok
+test_gold_purity_9999 (test_decision.DecisionTests.test_gold_purity_9999) ... ok
+test_invalid_purity_above_one (test_decision.DecisionTests.test_invalid_purity_above_one) ... ok
+test_invalid_purity_zero (test_decision.DecisionTests.test_invalid_purity_zero) ... ok
+test_outlier (test_decision.DecisionTests.test_outlier) ... ok
+test_small_group (test_decision.DecisionTests.test_small_group) ... ok
+test_tie (test_decision.DecisionTests.test_tie) ... ok
+test_topsis (test_decision.DecisionTests.test_topsis) ... ok
+test_outlier (test_isolation.IsolationTests.test_outlier) ... ok
+test_small (test_isolation.IsolationTests.test_small) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.935s
+
+OK
