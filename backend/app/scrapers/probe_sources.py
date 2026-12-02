@@ -52,4 +52,3 @@ print("-" * 75)
 with ThreadPoolExecutor(max_workers=6) as executor:
     for name, status, http, jsonld, links in executor.map(probe, sources.items()):
         print(f"{name:22} {status:22} {str(http):6} {jsonld:<9} {links}")
-
