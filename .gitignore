@@ -16,3 +16,5 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+/data/raw/
+/data/processed/

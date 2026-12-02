@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: e-kuyumcu-db
+    container_name: e-kuyumcu-final-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -27,10 +27,39 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-DemoAdmin123!}
     volumes:
       - ./database/schema:/schema:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  scraper:
+    build: ./backend
+    command: ["python", "-m", "app.scrapers.worker"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SCRAPER_ALLOWED_SOURCES: ${SCRAPER_ALLOWED_SOURCES:-}
+      GOLDAPI_KEY: ${GOLDAPI_KEY:-}
+      REFERENCE_INTERVAL_SECONDS: ${REFERENCE_INTERVAL_SECONDS:-300}
+      SCRAPER_INTERVAL_SECONDS: ${SCRAPER_INTERVAL_SECONDS:-1800}
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      api:
         condition: service_healthy
 
 volumes:
