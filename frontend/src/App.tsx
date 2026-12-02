@@ -7,6 +7,9 @@ import {
   PURE_GOLD_REFERENCE_PRICE,
   type Product,
   caratLabel,
+  categoryLabel,
+  isStale,
+  paymentLabel,
   formatCurrency,
   formatNumber,
   premiumAmount,
@@ -195,7 +198,7 @@ export function ReferenceBar() {
             Referans Altın Fiyatı
           </span>
           <span className="text-lg font-bold">{formatCurrency(PURE_GOLD_REFERENCE_PRICE)} <span className="text-sm font-medium text-white/60">/ gram saf altın</span></span>
-          <span className="rounded-md bg-accent/15 px-2 py-1 text-xs font-semibold text-accent">Gösterim verisi</span>
+          <span className="rounded-md bg-accent/15 px-2 py-1 text-xs font-semibold text-accent">Kaynak gözlemi</span>
         </div>
         <p className="text-xs text-white/60">Son güncelleme: {DEMO_UPDATED_AT}</p>
       </div>
@@ -256,12 +259,12 @@ function Categories({ selected, setSelected }: { selected: string; setSelected: 
         {categories.map((category) => {
           const active = category.name === selected
           return (
-            <button key={category.name} onClick={() => {
+            <button key={categoryLabel(category.name)} onClick={() => {
               setSelected(category.name)
               navigate(`/urunler?kategori=${encodeURIComponent(category.name)}`)
             }} className={`group rounded-2xl border p-5 text-left transition-all ${active ? 'border-accent bg-accent-pale shadow-sm' : 'border-line bg-white hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-card'}`}>
               <span className={`mb-5 flex size-11 items-center justify-center rounded-full border font-serif text-lg font-bold ${active ? 'border-accent bg-accent text-primary' : 'border-accent/30 bg-accent-pale text-gold-dark'}`}>{category.icon}</span>
-              <span className="block font-semibold text-primary">{category.name}</span>
+              <span className="block font-semibold text-primary">{categoryLabel(category.name)}</span>
               <span className="mt-1 block text-xs text-muted">{category.weight}</span>
             </button>
           )
@@ -295,7 +298,10 @@ function ProductCard({ product, best }: { product: Product; best?: boolean }) {
         <div className="flex items-center justify-between"><dt className="text-muted">Fiyat primi</dt><dd className="font-semibold text-gold-dark">{premium >= 0 ? '+' : ''}{formatCurrency(premium)} <span className="text-xs">(%{formatNumber(premiumRate, 1)})</span></dd></div>
       </dl>
       <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
-        <span className="text-xs text-muted">Güncelleme: {product.updatedAt}</span>
+        <span className="text-xs text-muted">Güncelleme: {product.updatedAt}
+          {isStale(product) && <span className="block text-amber-700">Eski fiyat</span>}
+          <span className="block">{paymentLabel(product.paymentType)}</span>
+        </span>
         <Link to={`/urunler/${product.id}`} className="flex items-center gap-1 text-xs font-bold text-primary hover:text-gold-dark">Detayları Gör <ArrowIcon /></Link>
       </div>
     </article>
@@ -303,18 +309,18 @@ function ProductCard({ product, best }: { product: Product; best?: boolean }) {
 }
 
 function Comparison() {
-  const featuredProducts = [PRODUCTS[0], PRODUCTS[3], PRODUCTS[6]]
+  const featuredProducts = PRODUCTS.filter(product => !isStale(product)).slice(0, 3)
 
   return (
     <section id="karşılaştırma" className="bg-white py-16 sm:py-20">
       <div className="page-container">
-        <SectionHeading eyebrow="Fiyat Karşılaştırması" title="Güncel teklifler" description="Fiyatlar yalnızca arayüz gösterimi için oluşturulmuş temsili verilerdir; canlı piyasa fiyatı değildir." />
+        <SectionHeading eyebrow="Fiyat Karşılaştırması" title="Güncel teklifler" description="Kaynaklardan alınan son fiyat gözlemleri." />
         <div className="mb-6 flex items-center justify-between rounded-xl border border-accent/25 bg-accent-pale px-4 py-3 text-xs text-gold-dark">
-          <span><strong>Demo veri:</strong> Aşağıdaki fiyatlar yatırım veya satın alma tavsiyesi niteliği taşımaz.</span>
+          <span><strong>Bilgi:</strong> Aşağıdaki fiyatlar yatırım veya satın alma tavsiyesi niteliği taşımaz.</span>
           <span className="hidden font-semibold sm:block">{featuredProducts.length} sonuç</span>
         </div>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {featuredProducts.map((product, index) => <ProductCard key={product.id} product={product} best={index === 0} />)}
+          {featuredProducts.map((product) => <ProductCard key={product.id} product={product} best={false} />)}
         </div>
       </div>
     </section>
@@ -324,13 +330,13 @@ function Comparison() {
 function MarketOverview() {
   const gramOffers = PRODUCTS.filter((item) => item.category === 'Gram Altın')
   const stats = [
-    { label: 'Minimum fiyat', value: formatCurrency(Math.min(...gramOffers.map((item) => item.sellingPrice))), note: 'En uygun gösterim', color: 'text-emerald-700' },
-    { label: 'Ortalama fiyat', value: formatCurrency(gramOffers.reduce((total, item) => total + item.sellingPrice, 0) / gramOffers.length), note: `${gramOffers.length} temsili teklif`, color: 'text-primary' },
-    { label: 'Maksimum fiyat', value: formatCurrency(Math.max(...gramOffers.map((item) => item.sellingPrice))), note: 'En yüksek gösterim', color: 'text-amber-700' },
+    { label: 'Minimum fiyat', value: formatCurrency(Math.min(...gramOffers.map((item) => item.sellingPrice))), note: 'En düşük gözlem', color: 'text-emerald-700' },
+    { label: 'Ortalama fiyat', value: formatCurrency(gramOffers.reduce((total, item) => total + item.sellingPrice, 0) / gramOffers.length), note: `${gramOffers.length} teklif`, color: 'text-primary' },
+    { label: 'Maksimum fiyat', value: formatCurrency(Math.max(...gramOffers.map((item) => item.sellingPrice))), note: 'En yüksek gözlem', color: 'text-amber-700' },
   ]
   return (
     <section className="page-container py-16 sm:py-20">
-      <SectionHeading eyebrow="Piyasa Özeti" title="Gram altın fiyat dağılımı" description="Temsili satıcı verileri arasındaki fiyat aralığını tek bakışta değerlendirin." />
+      <SectionHeading eyebrow="Piyasa Özeti" title="Gram altın fiyat dağılımı" description="Satıcı verileri arasındaki fiyat aralığını tek bakışta değerlendirin." />
       <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {stats.map((stat) => (
@@ -341,7 +347,7 @@ function MarketOverview() {
             </div>
           ))}
         </div>
-        <div className="border-t border-line bg-surface px-6 py-3 text-xs text-muted">Gösterim verisi • {DEMO_UPDATED_AT} itibarıyla</div>
+        <div className="border-t border-line bg-surface px-6 py-3 text-xs text-muted">Kaynak gözlemi • {DEMO_UPDATED_AT} itibarıyla</div>
       </div>
     </section>
   )

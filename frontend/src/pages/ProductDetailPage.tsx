@@ -11,6 +11,11 @@ import {
   formatCurrency,
   formatNumber,
   isAnomalous,
+  isStale,
+  paymentLabel,
+  categoryLabel,
+  anomalyEvaluated,
+  variantLabel,
   premiumAmount,
   premiumPercentage,
   purityLabel,
@@ -262,6 +267,8 @@ function AlternativeOffer({ offer }: { offer: Product }) {
           <p className="font-semibold text-primary">{offer.seller}</p>
           <p className="mt-1 text-xs text-muted">
             Güncelleme: {offer.updatedAt}
+            {isStale(offer) && <span className="block text-amber-700">Eski fiyat</span>}
+            <span className="block">{paymentLabel(offer.paymentType)}</span>
           </p>
         </div>
 
@@ -326,6 +333,7 @@ export default function ProductDetailPage() {
   const premium = premiumAmount(product)
   const premiumRate = premiumPercentage(product)
   const anomalous = isAnomalous(product)
+  const evaluated = anomalyEvaluated(product)
   const comparisonAdded = isSelected(product.id)
 
   const alternatives = PRODUCTS.filter(
@@ -335,7 +343,8 @@ export default function ProductDetailPage() {
       offer.weight === product.weight &&
       offer.purity === product.purity &&
       offer.carat === product.carat &&
-      offer.synthetic === product.synthetic
+      offer.synthetic === product.synthetic &&
+      offer.variant === product.variant
   )
 
   return (
@@ -379,7 +388,7 @@ export default function ProductDetailPage() {
             </Link>
 
             <span className="w-fit rounded-md bg-accent-pale px-3 py-2 text-xs font-semibold text-gold-dark">
-              Sentetik gösterim verisi
+              Kaynak gözlemi
             </span>
           </div>
 
@@ -394,7 +403,7 @@ export default function ProductDetailPage() {
 
                     <div>
                       <p className="text-xs font-bold uppercase tracking-widest text-gold-dark">
-                        {product.category}
+                        {categoryLabel(product.category)}
                       </p>
 
                       <h1 className="mt-2 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
@@ -416,6 +425,9 @@ export default function ProductDetailPage() {
 
                     <p className="mt-2 text-xs text-muted">
                       Son güncelleme: {product.updatedAt}
+                      {isStale(product) && <span className="mt-1 block font-semibold text-amber-700">Fiyat 24 saatten eski</span>}
+                      <span className="mt-1 block">{paymentLabel(product.paymentType)}</span>
+                      {variantLabel(product.variant) && <span className="mt-1 block">{variantLabel(product.variant)}</span>}
                     </p>
                   </div>
                 </div>
@@ -569,14 +581,14 @@ export default function ProductDetailPage() {
             <aside className="space-y-6">
               <section
                 className={`rounded-2xl border p-5 shadow-card ${
-                  anomalous
+                  anomalous || !evaluated
                     ? 'border-amber-200 bg-amber-50'
                     : 'border-emerald-200 bg-emerald-50'
                 }`}
               >
                 <p
                   className={`text-xs font-bold uppercase tracking-widest ${
-                    anomalous ? 'text-amber-800' : 'text-emerald-800'
+                    anomalous || !evaluated ? 'text-amber-800' : 'text-emerald-800'
                   }`}
                 >
                   Fiyat Anomali Durumu
@@ -585,13 +597,13 @@ export default function ProductDetailPage() {
                 <h2 className="mt-2 font-bold text-primary">
                   {anomalous
                     ? 'İncelemeye değer fiyat farkı'
-                    : 'Olağan demo fiyat aralığı'}
+                    : evaluated ? 'Fiyat kontrolü' : 'Yetersiz veri'}
                 </h2>
 
                 <p className="mt-2 text-xs leading-5 text-muted">
                   {anomalous
                     ? 'Bu teklif anomali analizi tarafından işaretlendi. Bu işaret yalnızca ek inceleme önerir; hata, yanıltma veya usulsüzlük kanıtı değildir.'
-                    : 'Bu teklif anomali analizi tarafından işaretlenmedi. Bu durum fiyatın uygunluğunu garanti etmez.'}
+                    : evaluated ? 'Bu teklif anomali analizi tarafından işaretlenmedi. Bu durum fiyatın uygunluğunu garanti etmez.' : 'Güvenilir anomali analizi için aynı özelliklerde en az sekiz teklif gereklidir. Bu teklif henüz değerlendirilememiştir.'}
                 </p>
               </section>
 
@@ -608,7 +620,7 @@ export default function ProductDetailPage() {
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted">Konum</dt>
                     <dd className="font-semibold text-primary">
-                      Belirtilmemiş
+                      {product.address || 'Belirtilmemiş'}
                     </dd>
                   </div>
 
@@ -628,8 +640,11 @@ export default function ProductDetailPage() {
                 </dl>
 
                 <p className="mt-5 border-t border-line pt-4 text-[11px] leading-5 text-muted">
-                  Satıcı bilgileri de prototip amacıyla oluşturulmuş
-                  gösterim verileridir.
+                  Satıcı bilgileri kaynak veya mağaza beyanına dayanır.
+                  {product.sourceUrl && <a className="block font-bold" href={product.sourceUrl} target="_blank" rel="noopener noreferrer">Satıcıda ürünü incele</a>}
+                  {product.phone && <a className="block" href={`tel:${product.phone}`}>{product.phone}</a>}
+                  {product.whatsapp && <a className="block" href={`https://wa.me/${product.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                  {product.address && <span className="block">{product.address}</span>}
                 </p>
               </section>
 

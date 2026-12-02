@@ -10,6 +10,11 @@ import {
   formatCurrency,
   formatNumber,
   isAnomalous,
+  isStale,
+  paymentLabel,
+  categoryLabel,
+  anomalyEvaluated,
+  variantLabel,
   premiumAmount,
   premiumPercentage,
   purityLabel,
@@ -71,6 +76,13 @@ function ProductOfferCard({
         </div>
       </div>
 
+      <div className="mt-3 space-y-1 text-xs text-muted">
+        <p>Ödeme: {paymentLabel(product.paymentType)}</p>
+        {variantLabel(product.variant) && <p>{variantLabel(product.variant)}</p>}
+        {isStale(product) && <p className="font-semibold text-amber-700">Fiyat 24 saatten eski. Satıcıdan güncel fiyatı kontrol edin.</p>}
+        {!anomalyEvaluated(product) && <p>Anomali analizi için yeterli teklif bulunmuyor.</p>}
+      </div>
+
       {anomaly && (
         <div className="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
           <WarningIcon />
@@ -101,7 +113,7 @@ function ProductOfferCard({
           <button
             onClick={onCompare}
             disabled={comparisonDisabled}
-            title={comparisonDisabled ? 'En fazla dört, aynı kategori, ayar, ağırlık, saflık ve veri türündeki teklif seçilebilir.' : undefined}
+            title={comparisonDisabled ? 'En fazla dört, aynı kategori, ayar, ağırlık, saflık, varyant ve veri türündeki teklif seçilebilir.' : undefined}
             className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${selected ? 'bg-accent text-primary' : 'bg-primary text-white hover:bg-primary-soft'} disabled:cursor-not-allowed disabled:bg-line disabled:text-muted`}
           >
             {selected ? 'Karşılaştırmadan Çıkar' : 'Karşılaştırmaya Ekle'}
@@ -183,7 +195,7 @@ export default function ProductsPage() {
                 <h1 className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">Altın tekliflerini inceleyin</h1>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">Satıcı tekliflerini ağırlık, saflık, teorik değer ve fiyat primi üzerinden karşılaştırın.</p>
               </div>
-              <span className="w-fit rounded-md bg-accent-pale px-3 py-2 text-xs font-semibold text-gold-dark">Tüm fiyatlar gösterim verisidir</span>
+              <span className="w-fit rounded-md bg-accent-pale px-3 py-2 text-xs font-semibold text-gold-dark">Son kaynak gözlemleri</span>
             </div>
           </div>
         </section>
@@ -202,7 +214,7 @@ export default function ProductsPage() {
                 <FilterField label="Kategori">
                   <select value={category} onChange={(event) => updateFilter('kategori', event.target.value)} className="filter-control">
                     <option value="">Tüm kategoriler</option>
-                    {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
+                    {CATEGORIES.map((item) => <option key={item} value={item}>{categoryLabel(item)}</option>)}
                   </select>
                 </FilterField>
                 <FilterField label="Altın saflığı">
@@ -236,7 +248,7 @@ export default function ProductsPage() {
 
             <div>
               <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <p className="text-sm text-muted"><strong className="text-primary">{results.length}</strong> demo teklif bulundu</p>
+                <p className="text-sm text-muted"><strong className="text-primary">{results.length}</strong> teklif bulundu</p>
                 <label className="flex items-center gap-2 text-xs font-semibold text-primary">
                   Sıralama
                   <select value={sort} onChange={(event) => updateFilter('sirala', event.target.value)} className="rounded-lg border border-line bg-white px-3 py-2.5 text-xs font-medium outline-none focus:border-accent">
@@ -281,7 +293,7 @@ export default function ProductsPage() {
           <div className="page-container flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold">{compareIds.length}/4 teklif karşılaştırmaya eklendi</p>
-              <p className="mt-1 text-xs text-white/55">Yalnızca aynı kategori, ayar, ağırlık, saflık ve veri türündeki ürünler birlikte seçilebilir.</p>
+              <p className="mt-1 text-xs text-white/55">Yalnızca aynı kategori, ayar, ağırlık, saflık, varyant ve veri türündeki ürünler birlikte seçilebilir.</p>
             </div>
             <div className="flex gap-2">
               <button onClick={clearComparison} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-semibold hover:bg-white/10">Seçimi Temizle</button>

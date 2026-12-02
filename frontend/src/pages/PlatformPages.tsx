@@ -1,3 +1,4 @@
+import { cleanSellerName, paymentLabel } from '../data/products'
 import { useState, useEffect, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
@@ -54,7 +55,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
         <h1 className="text-3xl font-bold">{title}</h1>
 
         <p className="text-sm text-muted">
-          Geliştirme ortamı · Sentetik demo verileri
+          E-Kuyumcu
         </p>
 
         {children}
@@ -322,6 +323,10 @@ export function SellerPage() {
   const [error, E] = useState('')
   const [name, N] = useState('')
   const [after, A] = useState('')
+  const [phone, setPhone] = useState('')
+  const [whatsapp, setWhatsapp] = useState('')
+  const [address, setAddress] = useState('')
+  const [url, setUrl] = useState('')
   const [product, P] = useState('')
   const [price, V] = useState('')
 
@@ -331,6 +336,9 @@ export function SellerPage() {
       D(d)
       N(d.profile.name)
       A(d.profile.after_sales || '')
+      setPhone(d.profile.phone || '')
+      setWhatsapp(d.profile.whatsapp || '')
+      setAddress(d.profile.address || '')
 
       const c = await api('/catalog')
       C(c)
@@ -366,7 +374,7 @@ export function SellerPage() {
               e.preventDefault()
               action('/seller/profile', {
                 name,
-                after_sales: after
+                after_sales: after, phone, whatsapp, address
               })
             }}
           >
@@ -390,6 +398,9 @@ export function SellerPage() {
               onChange={e => A(e.target.value)}
             />
 
+            <input className={field} placeholder="Telefon" value={phone} onChange={e=>setPhone(e.target.value)}/>
+            <input className={field} placeholder="WhatsApp" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)}/>
+            <input className={field} placeholder="Adres" value={address} onChange={e=>setAddress(e.target.value)}/>
             <button className={btn}>Profili Kaydet</button>
           </form>
 
@@ -401,7 +412,7 @@ export function SellerPage() {
               action('/seller/offer', {
                 product_id: Number(product),
                 price: Number(price),
-                active: true
+                active: true, source_url: url || null
               })
             }}
           >
@@ -432,6 +443,7 @@ export function SellerPage() {
               onChange={e => V(e.target.value)}
             />
 
+            <input className={field} type="url" placeholder="Ürün satış bağlantısı" value={url} onChange={e=>setUrl(e.target.value)}/>
             <button className={btn}>Kaydet</button>
           </form>
 
@@ -451,6 +463,7 @@ export function SellerPage() {
                 onClick={() => {
                   P(String(o.product_id))
                   V(String(o.price))
+                  setUrl(o.source_url || "")
                 }}
               >
                 Düzenle
@@ -541,7 +554,7 @@ export function AdminPage() {
               key={o.id}
             >
               <span>
-                {o.name} · {o.seller} · {o.price} TL ·{' '}
+                {o.name} · {o.seller} · {o.price} TL · {o.admin_hidden ? 'Gizli' : o.active ? 'Yayında' : 'Pasif'} ·{' '}
                 {o.reviewed ? 'İncelendi' : 'İncelenmedi'}
               </span>
 
@@ -643,6 +656,17 @@ export function DecisionPage() {
 
         {result && (
           <>
+            <div className="rounded-xl border border-line bg-surface p-4 space-y-2">
+              <h2 className="text-xl font-bold">
+                {result.provisional ? 'Ön Değerlendirme Sonuçları' : 'Sıralama Sonuçları'}
+              </h2>
+              <p className="text-xs text-muted">TOPSIS puanı seçilen teklifler arasındaki göreli yakınlığı gösterir; güvenilirlik yüzdesi değildir.</p>
+              {result.warnings?.map((warning: string) => (
+                <p key={warning} className="text-sm text-amber-700">
+                  {warning}
+                </p>
+              ))}
+            </div>
             <p>
               Tutarlılık oranı: {result.consistency_ratio.toFixed(4)}
             </p>
@@ -655,9 +679,35 @@ export function DecisionPage() {
             </p>
 
             {result.ranking.map((r: any, i: number) => (
-              <p key={r.id}>
-                {i + 1}. {r.seller} — {r.score.toFixed(4)}
-              </p>
+              <div key={r.id} className="rounded-xl border border-line p-4 space-y-2">
+                <div className="flex justify-between gap-4">
+                  <h3 className="font-bold">{i + 1}. {cleanSellerName(r.seller)}</h3>
+                  <span className="font-bold">
+                    TOPSIS: {Number(r.score).toFixed(3)}
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-gray-200 overflow-hidden">
+                  <div className="h-full bg-primary" style={{width: `${r.score * 100}%`}} />
+                </div>
+                <p>{Number(r.price).toLocaleString('tr-TR')} TL</p>
+                <p className="text-xs text-muted">{paymentLabel(r.payment_type)}</p>
+                <p className="text-sm text-muted">
+                  {r.verified ? 'Doğrulanmış satıcı' : 'Doğrulanmamış satıcı'}
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  {r.source_url && (
+                    <a className="underline font-semibold" href={r.source_url} target="_blank" rel="noopener noreferrer">
+                      Ürüne Git
+                    </a>
+                  )}
+                  {r.phone && <a href={`tel:${r.phone}`}>Telefon</a>}
+                  {r.whatsapp && (
+                    <a href={`https://wa.me/${r.whatsapp}`} target="_blank" rel="noopener noreferrer">
+                      WhatsApp
+                    </a>
+                  )}
+                </div>
+              </div>
             ))}
 
             <p>

@@ -11,6 +11,11 @@ import {
   purityLabel,
   caratLabel,
   isAnomalous,
+  isStale,
+  paymentLabel,
+  anomalyLabel,
+  anomalyEvaluated,
+  variantLabel,
 } from '../data/products'
 
 function ComparisonChart({
@@ -156,7 +161,7 @@ export default function ComparisonPage() {
               </div>
 
               <span className="w-fit rounded-md bg-accent-pale px-3 py-2 text-xs font-semibold text-gold-dark">
-                Gösterim verisi
+                Kaynak gözlemi
               </span>
             </div>
           </div>
@@ -392,9 +397,17 @@ export default function ComparisonPage() {
                             `%${formatNumber(premiumPercentage(product), 2)}`,
                         },
                         {
+                          label: 'Ödeme koşulu',
+                          value: (product: Product) => paymentLabel(product.paymentType),
+                        },
+                        {
+                          label: 'Ürün varyantı',
+                          value: (product: Product) => variantLabel(product.variant) || 'Standart',
+                        },
+                        {
                           label: 'Son güncelleme',
                           value: (product: Product) =>
-                            product.updatedAt,
+                            product.updatedAt + (isStale(product) ? ' (Eski fiyat)' : ''),
                         },
                       ].map((row, index) => (
                         <tr
@@ -443,14 +456,12 @@ export default function ComparisonPage() {
                           >
                             <span
                               className={`inline-block rounded-md px-2.5 py-1.5 text-xs font-semibold ${
-                                isAnomalous(product)
+                                isAnomalous(product) || !anomalyEvaluated(product)
                                   ? 'bg-amber-50 text-amber-800'
                                   : 'bg-surface text-primary'
                               }`}
                             >
-                              {isAnomalous(product)
-                                ? 'Fiyat uyarısı'
-                                : 'Fiyat uyarısı yok'}
+                              {anomalyLabel(product)}
                             </span>
                           </td>
                         ))}
@@ -520,8 +531,7 @@ export default function ComparisonPage() {
               </section>
 
               <div className="mt-6 rounded-xl border border-accent/30 bg-accent-pale p-4 text-xs leading-6 text-gold-dark">
-                <strong>Bilgilendirme:</strong> Bu ekrandaki fiyatlar
-                gösterim verileridir. Fiyat uyarıları istatistiksel kontrollere
+                <strong>Bilgilendirme:</strong> Bu ekrandaki fiyatlar son kaynak gözlemleridir. Fiyat uyarıları istatistiksel kontrollere
                 dayanmaktadır. En düşük fiyat, tek başına en uygun teklif
                 anlamına gelmez. Platform yatırım tavsiyesi sunmaz.
               </div>
