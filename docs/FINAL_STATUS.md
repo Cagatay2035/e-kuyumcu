@@ -1,17 +1,123 @@
-# Final adayının durumu
+# E-Kuyumcu — Final Sistem Durumu
 
-- 12 algoritma birim testi başarılı; Python derleme kontrolü başarılı.
-- Isolation Forest, IQR ve robust Z-score market endpointine entegre. En az 8 kayıt; OR birleşimi. Deney sentetiktir, gerçek performans kanıtı değildir.
-- Ham 31 fiyat gözlemi korunmuştur. Otomatik içe aktarma yalnızca açık saflık ve satıcı bilgisi bulunan kayıtları alır. Trendyol mağaza-fiyat eşleşmesi doğrulanmadığından dışarıda tutulur. Diğer kategoriler henüz tamamlanmadı.
-- Worker varsayılan olarak ağ isteği yapmaz. İzin doğrulanırsa SCRAPER_ALLOWED_SOURCES=n11 ile mevcut n11 kayıtları 30 dakikada bir güncellenir. Ahlatcı yenileme adaptörü ve yeni ürün keşfi zamanlaması tamamlanmadı.
-- Gerçek referans fiyatı doğrulanmış otomatik kaynak bulunmadı. Yönetici Swagger üzerinden POST /api/admin/reference ile kaynak URL ve gerçek gözlem zamanı girer. Referans yoksa teorik değer hesaplanmaz ve sıralama kapalıdır.
-- İçe aktarılan mağazalar doğrulanmamıştır; yönetici doğrulaması ve satış sonrası bilgi gerekir. Az veri nedeniyle gerçek TOPSIS sıralaması henüz mümkün olmayabilir.
-- Docker çalıştırma ve frontend build doğrulanmadı: Docker mevcut değil, npm çevrimdışı önbelleğinde Vite yok. Tam entegrasyon, beş kategori, gerçek referans otomasyonu, kaynak izinleri, tam IEEE SDD ve deneysel eşleştirme doğrulaması açık işlerdir.
-- Mevcut AHP oran matrisi ve tasarım korunmuştur; tam ikili karşılaştırma arayüzü eklenmedi.
+Doğrulama tarihi: 3 Aralık 2026
 
-## İkinci güncelleme
-- Arşivdeki 31 gözlem yeniden işlendi: 9 teklif kabul edildi (4 gram, 2 çeyrek, 2 yarım, 1 tam). Düz bilezik için gerçek gözlem yok. Aynı satıcının birden çok ürünü bağımsız satıcı değildir.
-- Beş kategori için ürün özellik ayrıştırıcısı, günlük bağlantı keşfi, JSON-LD yenileme ve Trendyol için açık satıcı/merchantId eşleşmesi kontrolü eklendi. Trendyol arşivinde bu kanıt yoktur. Tuğrul Altın metadata-only ve Ahlatcı embedded JSON canlı adaptörleri tamamlanmadı.
-- GoldAPI XAU/TRY adaptörü eklendi: troy ons fiyatı 31.1034768 ile bölünür; kaynak zamanı korunur. GOLDAPI_KEY ve sağlayıcı erişimi gerekir. Canlı istek doğrulanamadı (ortam DNS erişimi yok).
-- Kaynak izinleri doğrulanmadan SCRAPER_ALLOWED_SOURCES boş bırakılır. Otomatik toplama için izinli kaynakları virgülle ayırarak .env dosyasına yazın. Örnek: n11,tugrul_kuyumcu,sanal_kuyumculuk,trendyol. Bu örnek izin verildiği anlamına gelmez.
-- Canlı stok değişiklikleri, kaynakların gerçek sayfa yapısı, Docker ve frontend entegrasyonu henüz doğrulanmadı. Bu paket teslim onayı değildir.
+## Tamamlanan bileşenler
+
+- React ve FastAPI entegrasyonu
+- PostgreSQL veri modeli
+- Kimlik doğrulama ve rol tabanlı yetkilendirme
+- Alıcı, satıcı ve yönetici arayüzleri
+- Gerçek piyasa verisi toplama
+- Otomatik referans fiyatı ve teklif güncelleme
+- Fiyat geçmişi
+- Teorik altın değeri ve saflık hesaplamaları
+- IQR, Robust Z-score ve Isolation Forest
+- Çoğunluk oylaması
+- Küçük örneklemler için referans sapma analizi
+- AHP ve TOPSIS
+- Saf gram maliyeti üzerinden karşılaştırma
+- Docker Compose dağıtımı
+
+## Gerçek piyasa verileri
+
+Son doğrulamada 14 aktif gerçek teklif bulunmaktadır.
+
+| Kategori | Teklif sayısı |
+|---|---:|
+| Gram altın | 2 |
+| Çeyrek altın | 3 |
+| Yarım altın | 3 |
+| Tam altın | 3 |
+| Yatırımlık bilezik | 3 |
+| Toplam | 14 |
+
+| Kaynak | Teklif sayısı |
+|---|---:|
+| Ajda Altın | 7 |
+| Sanal Kuyumculuk | 3 |
+| Tuğrul Kuyumculuk | 4 |
+
+Bu sayılar doğrulama anına aittir ve canlı veri toplama sonucunda değişebilir.
+
+Üç eski teklif pasifleştirilmiştir. Fiyat geçmişi korunmuştur.
+
+## Otomatik güncellemeler
+
+- Referans fiyatı: 300 saniye
+- Ürün fiyatları: 1800 saniye
+- Ürün bağlantısı keşfi: 86400 saniye
+
+Ardışık canlı veri toplama döngüleri gözlemlenmiştir.
+
+Başlangıçta eski ham fiyatların otomatik yüklenmesi kaldırılmıştır. Bu son değişiklikten sonra servis başlangıcı ve regresyon testleri başarılıdır.
+
+## Test sonuçları
+
+| Test grubu | Sonuç |
+|---|---|
+| Otomatik birim ve regresyon testleri | 32/32 |
+| Ayrı API ve panel kontrolleri | 29/29 |
+| Toplam başarılı kontrol | 61 |
+| PostgreSQL | Healthy |
+| FastAPI | Healthy |
+| Frontend | Running |
+| Scraper | Running |
+
+Son otomatik test süresi: 1.643 saniye.
+
+## Deneysel anomali değerlendirmesi
+
+İki kontrollü deney senaryosu kullanılmıştır.
+
+Her senaryoda dört veri kümesi büyüklüğü, üç anomali oranı ve beş tekrar bulunmaktadır.
+
+Toplam 120 sentetik veri kümesi üzerinde 600 yöntem ölçümü gerçekleştirilmiştir.
+
+| Yöntem | Temel senaryo F1 | Zorlaştırılmış senaryo F1 |
+|---|---:|---:|
+| IQR | 0.9884 | 0.9659 |
+| Robust Z-score | 0.9998 | 0.9390 |
+| Isolation Forest | 0.7931 | 0.7032 |
+| Birleşim (OR) | 0.7931 | 0.7032 |
+| Çoğunluk oylaması | 0.9884 | 0.9659 |
+
+Çoğunluk oylaması her iki senaryoda da %85 F1 hedefini aşmıştır.
+
+Bununla birlikte Isolation Forest eklenmesinin IQR yöntemine göre ek performans kazancı sağladığı bu deneylerde gösterilememiştir.
+
+Deneylerde kullanılan özellikler ile canlı sistemdeki özellikler tamamen aynı değildir. Canlı sistem ayrıca teorik altın değerine göre fiyat sapmasını kullanmaktadır.
+
+Sonuçlar gerçek piyasa verileri için doğrulanmış performans olarak yorumlanmamalıdır.
+
+## Karar destek doğrulaması
+
+- AHP tutarlılık kontrolü
+- Tutarsız matrislerin reddedilmesi
+- TOPSIS sıralaması
+- Eşit alternatiflerin değerlendirilmesi
+- Farklı kriter ağırlıklarının sıralamaya etkisi
+- Güncel olmayan ve anomali olarak işaretlenen tekliflerin dışlanması
+- Aynı kategoride farklı ağırlıkların normalize edilmiş karşılaştırması
+
+Anomali tespitinde eşdeğer ürün grupları korunmaktadır. Karar destek aşamasında aynı kategorideki farklı ürün özellikleri saf gram maliyetiyle normalize edilmektedir.
+
+## Demo ve teslim
+
+Mevcut çalışan uygulama ve veritabanı korunmuştur.
+
+scripts/setup_demo.py bağımsız ve isteğe bağlı bir demo hazırlama betiğidir. Normal uygulama başlangıcında çalıştırılmaz.
+
+Demo betiği sözdizimi kontrolünden geçmiştir. Ayrı bir kurulumda uçtan uca doğrulaması henüz yapılmamıştır.
+
+## Sınırlılıklar
+
+- Gerçek etiketli anomali veri kümesi bulunmamaktadır.
+- Gerçek eşdeğer ürün grupları çoğunlukla küçüktür.
+- Referans fiyat sapma eşikleri sezgiseldir.
+- Ürün eşleştirme doğruluğu için %95 hedefi ayrı bir etiketli veri kümesinde ölçülmemiştir.
+- Bazı satıcıların doğrulama ve satış sonrası hizmet bilgileri eksiktir.
+- Bazı iletişim bilgileri mevcut yerel veritabanında bulunmaktadır ve yeni kurulumda otomatik olarak oluşturulmaları garanti edilmez.
+- Tamamen boş veritabanıyla uçtan uca final kurulum testi yapılmamıştır.
+- Veri kaynaklarının kullanım izinleri ayrıca değerlendirilmelidir.
+- Üretim ortamı güvenlik ve ölçeklenebilirlik doğrulaması kapsam dışındadır.
