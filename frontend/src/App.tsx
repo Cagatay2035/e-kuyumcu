@@ -53,12 +53,7 @@ function ArrowIcon() {
 export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label="E-Kuyumcu ana sayfa">
-      <span className={`relative flex size-10 items-center justify-center rounded-xl text-accent ${inverse ? 'bg-white/10' : 'bg-primary'}`}>
-        <svg viewBox="0 0 32 32" fill="none" className="size-6" aria-hidden="true">
-          <path d="M8 11.5 16 7l8 4.5v9L16 25l-8-4.5v-9Z" stroke="currentColor" strokeWidth="1.8" />
-          <path d="m8.5 11.7 7.5 4.1 7.5-4.1M16 15.8V25" stroke="currentColor" strokeWidth="1.8" />
-        </svg>
-      </span>
+      <img src="/ekuyumcu-logo.svg" alt="" className="size-10 shrink-0 rounded-xl" aria-hidden="true" />
       <span className={`text-xl font-bold tracking-tight ${inverse ? 'text-white' : 'text-primary'}`}>E-Kuyumcu</span>
     </Link>
   )

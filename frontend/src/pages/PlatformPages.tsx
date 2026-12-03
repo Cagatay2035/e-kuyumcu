@@ -54,9 +54,10 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
 
         <h1 className="text-3xl font-bold">{title}</h1>
 
-        <p className="text-sm text-muted">
-          E-Kuyumcu
-        </p>
+        <Link to="/" className="inline-flex items-center gap-2.5" aria-label="E-Kuyumcu ana sayfa">
+          <img src="/ekuyumcu-logo.svg" alt="" className="size-10 shrink-0 rounded-xl" aria-hidden="true" />
+          <span className="text-xl font-bold tracking-tight text-primary">E-Kuyumcu</span>
+        </Link>
 
         {children}
       </div>
