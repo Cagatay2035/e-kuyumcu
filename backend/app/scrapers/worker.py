@@ -33,7 +33,10 @@ def db():
     return connect()
 
 def read(path):
-    return json.loads((DATA/path).read_text(encoding='utf-8-sig'))
+    file = DATA/path
+    if not file.exists():
+        return {} if path.endswith(('category_inspection.json','marketplace_inspection.json','source_audit.json')) else []
+    return json.loads(file.read_text(encoding='utf-8-sig'))
 
 def products(x):
     if isinstance(x,dict):
@@ -305,10 +308,30 @@ def log(source,status,detail):
     with db() as c: c.execute('INSERT INTO collection_runs(source,status,detail) VALUES(%s,%s,%s)',(source,status,detail[:500]))
 
 def run():
-    rows=list(candidates())
-    for r in rows: store(r)
     allowed={x.strip() for x in os.getenv('SCRAPER_ALLOWED_SOURCES','').split(',')} & HOSTS.keys()
-    urls={s:set() for s in allowed}
+    seed_urls={
+        'ajda_altin': {
+            'https://ajdaaltin.com/tr/urun/22-ayar-isciliksiz-yatirimlik-bilezik-5-gram',
+            'https://ajdaaltin.com/tr/urun/22-ayar-isciliksiz-yatirimlik-bilezik-10-gram',
+            'https://ajdaaltin.com/tr/urun/22-ayar-isciliksiz-yatirimlik-bilezik-20-gram',
+            'https://ajdaaltin.com/tr/urun/24-ayar-gram-altin-1-gram-999-9',
+            'https://ajdaaltin.com/tr/urun/ceyrek-altin-ziynet-22-ayar-1-75-gram',
+            'https://ajdaaltin.com/tr/urun/yarim-altin-ziynet-22-ayar-3-50-gram',
+            'https://ajdaaltin.com/tr/urun/tam-altin-ziynet-22-ayar-7-02-gram'
+        },
+        'sanal_kuyumculuk': {
+            'https://www.sanalkuyumculuk.com/urun/ceyrek-altin-yeni-tarihli/',
+            'https://www.sanalkuyumculuk.com/urun/yarim-altin-yeni-tarihli/',
+            'https://www.sanalkuyumculuk.com/urun/tam-altin-yeni-tarihli/'
+        },
+        'tugrul_kuyumcu': {
+            'https://tugrulkuyumcu.com/1-gram-24-ayar-gram-altin',
+            'https://tugrulkuyumcu.com/tugrul-kuyumculuk-1-yeni-tarihli-ceyrek-altin',
+            'https://tugrulkuyumcu.com/tugrul-kuyumculuk-1-adet-yeni-tarihli-yarim-altin',
+            'https://tugrulkuyumcu.com/tugrul-kuyumculuk-1-adet-yeni-tarihli-tam-altin'
+        }
+    }
+    urls={s:set(seed_urls.get(s,())) for s in allowed}
     for path in ('raw/product_inspection.json','raw/marketplace_products.json'):
         for r in read(path):
             if r['source'] in allowed: urls[r['source']].add(r['source_url'])

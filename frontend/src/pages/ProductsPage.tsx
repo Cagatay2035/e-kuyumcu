@@ -13,7 +13,6 @@ import {
   isStale,
   paymentLabel,
   categoryLabel,
-  anomalyEvaluated,
   variantLabel,
   premiumAmount,
   premiumPercentage,
@@ -80,7 +79,6 @@ function ProductOfferCard({
         <p>Ödeme: {paymentLabel(product.paymentType)}</p>
         {variantLabel(product.variant) && <p>{variantLabel(product.variant)}</p>}
         {isStale(product) && <p className="font-semibold text-amber-700">Fiyat 24 saatten eski. Satıcıdan güncel fiyatı kontrol edin.</p>}
-        {!anomalyEvaluated(product) && <p>Anomali analizi için yeterli teklif bulunmuyor.</p>}
       </div>
 
       {anomaly && (
@@ -113,7 +111,7 @@ function ProductOfferCard({
           <button
             onClick={onCompare}
             disabled={comparisonDisabled}
-            title={comparisonDisabled ? 'En fazla dört, aynı kategori, ayar, ağırlık, saflık, varyant ve veri türündeki teklif seçilebilir.' : undefined}
+            title={comparisonDisabled ? 'Yalnızca aynı kategori ve veri türündeki teklifler birlikte karşılaştırılabilir.' : undefined}
             className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${selected ? 'bg-accent text-primary' : 'bg-primary text-white hover:bg-primary-soft'} disabled:cursor-not-allowed disabled:bg-line disabled:text-muted`}
           >
             {selected ? 'Karşılaştırmadan Çıkar' : 'Karşılaştırmaya Ekle'}
@@ -293,7 +291,7 @@ export default function ProductsPage() {
           <div className="page-container flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold">{compareIds.length}/4 teklif karşılaştırmaya eklendi</p>
-              <p className="mt-1 text-xs text-white/55">Yalnızca aynı kategori, ayar, ağırlık, saflık, varyant ve veri türündeki ürünler birlikte seçilebilir.</p>
+              <p className="mt-1 text-xs text-white/55">Aynı kategorideki teklifler saf altın maliyetine göre karşılaştırılabilir.</p>
             </div>
             <div className="flex gap-2">
               <button onClick={clearComparison} className="rounded-lg border border-white/20 px-4 py-2 text-xs font-semibold hover:bg-white/10">Seçimi Temizle</button>

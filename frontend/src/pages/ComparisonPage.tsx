@@ -14,7 +14,6 @@ import {
   isStale,
   paymentLabel,
   anomalyLabel,
-  anomalyEvaluated,
   variantLabel,
 } from '../data/products'
 
@@ -217,8 +216,8 @@ export default function ComparisonPage() {
               </h2>
 
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted">
-                Karşılaştırma yapabilmek için aynı kategori, ayar, ağırlık, veri türü ve
-                saflıktaki en az iki altın teklifini seçin.
+                Karşılaştırma yapabilmek için aynı kategori ve veri türündeki
+                en az iki altın teklifini seçin.
               </p>
 
               {first && (
@@ -341,7 +340,7 @@ export default function ComparisonPage() {
 
                             {product.sellingPrice === lowestPrice && (
                               <span className="mt-3 inline-block rounded-md bg-accent-pale px-2 py-1 text-[11px] font-semibold text-gold-dark">
-                                En düşük fiyat
+                                En düşük toplam fiyat
                               </span>
                             )}
                           </th>
@@ -355,6 +354,16 @@ export default function ComparisonPage() {
                           label: 'Satış fiyatı',
                           value: (product: Product) =>
                             formatCurrency(product.sellingPrice),
+                        },
+                        {
+                          label: 'Saf altın miktarı',
+                          value: (product: Product) =>
+                            (product.weight * product.purity).toLocaleString('tr-TR', { maximumFractionDigits: 4 }) + ' gr',
+                        },
+                        {
+                          label: 'Saf gram maliyeti',
+                          value: (product: Product) =>
+                            formatCurrency(product.sellingPrice / (product.weight * product.purity)) + '/gr',
                         },
                         {
                           label: 'Kategori',
@@ -456,7 +465,7 @@ export default function ComparisonPage() {
                           >
                             <span
                               className={`inline-block rounded-md px-2.5 py-1.5 text-xs font-semibold ${
-                                isAnomalous(product) || !anomalyEvaluated(product)
+                                isAnomalous(product)
                                   ? 'bg-amber-50 text-amber-800'
                                   : 'bg-surface text-primary'
                               }`}
@@ -496,9 +505,9 @@ export default function ComparisonPage() {
 
               <div className="mt-8 grid gap-6 lg:grid-cols-2">
                 <ComparisonChart
-                  title="Satış fiyatı karşılaştırması"
+                  title="Saf gram maliyeti karşılaştırması"
                   products={products}
-                  getValue={(product) => product.sellingPrice}
+                  getValue={(product) => product.sellingPrice / (product.weight * product.purity)}
                 />
 
                 <ComparisonChart
@@ -532,7 +541,7 @@ export default function ComparisonPage() {
 
               <div className="mt-6 rounded-xl border border-accent/30 bg-accent-pale p-4 text-xs leading-6 text-gold-dark">
                 <strong>Bilgilendirme:</strong> Bu ekrandaki fiyatlar son kaynak gözlemleridir. Fiyat uyarıları istatistiksel kontrollere
-                dayanmaktadır. En düşük fiyat, tek başına en uygun teklif
+                dayanmaktadır. En düşük toplam fiyat, tek başına en uygun teklif
                 anlamına gelmez. Platform yatırım tavsiyesi sunmaz.
               </div>
             </>

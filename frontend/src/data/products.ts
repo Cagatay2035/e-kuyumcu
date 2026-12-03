@@ -19,6 +19,7 @@ export type Product = {
   anomaly?: boolean
   anomalyStatus?: string
   isolationStatus?: string
+  anomalyMethod?: string
   sourceUrl?: string
   phone?: string
   whatsapp?: string
@@ -78,7 +79,7 @@ export async function loadMarket() {
   const rows = await market.json(), ref = reference.ok ? await reference.json() : null
   PURE_GOLD_REFERENCE_PRICE = ref ? Number(ref.price) : NaN
   DEMO_UPDATED_AT = ref ? new Date(ref.observed_at).toLocaleString('tr-TR') : 'Referans bulunamadı'
-  PRODUCTS.splice(0, PRODUCTS.length, ...rows.map((r:any) => ({id:r.id,name:r.name,category:r.category,seller:cleanSellerName(r.seller),weight:Number(r.weight),purity:Number(r.purity ?? Number(r.carat)/24),carat:Number(r.carat),synthetic:r.synthetic,sellingPrice:Number(r.price),updatedAt:new Date(r.observed_at).toLocaleString('tr-TR'),updatedOrder:new Date(r.observed_at).getTime(),anomaly:r.anomaly,anomalyStatus:r.anomaly_status,isolationStatus:r.isolation_status,sourceUrl:r.source_url,phone:r.phone,whatsapp:r.whatsapp,address:r.address,paymentType:r.payment_type,variant:r.variant})))
+  PRODUCTS.splice(0, PRODUCTS.length, ...rows.map((r:any) => ({id:r.id,name:r.name,category:r.category,seller:cleanSellerName(r.seller),weight:Number(r.weight),purity:Number(r.purity ?? Number(r.carat)/24),carat:Number(r.carat),synthetic:r.synthetic,sellingPrice:Number(r.price),updatedAt:new Date(r.observed_at).toLocaleString('tr-TR'),updatedOrder:new Date(r.observed_at).getTime(),anomaly:r.anomaly,anomalyStatus:r.anomaly_status,isolationStatus:r.isolation_status,anomalyMethod:r.anomaly_method,sourceUrl:r.source_url,phone:r.phone,whatsapp:r.whatsapp,address:r.address,paymentType:r.payment_type,variant:r.variant})))
 }
 
 
@@ -107,12 +108,13 @@ export function paymentLabel(type?: string) {
 
 export function anomalyEvaluated(product: Product) {
   return product.anomalyStatus === 'evaluated' &&
-    product.isolationStatus === 'evaluated'
+    (product.anomalyMethod === 'reference_deviation' ||
+      product.isolationStatus === 'evaluated')
 }
 
 export function anomalyLabel(product: Product) {
-  if (!anomalyEvaluated(product)) return 'Analiz için yetersiz veri'
-  return product.anomaly ? 'Fiyat uyarısı' : 'Anomali işaretlenmedi'
+  if (!anomalyEvaluated(product)) return 'Analiz bekleniyor'
+  return product.anomaly ? 'Şüpheli fiyat' : 'Anomali bulunamadı'
 }
 
 export function variantLabel(variant?: string) {

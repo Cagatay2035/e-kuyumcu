@@ -658,14 +658,40 @@ export function DecisionPage() {
           <>
             <div className="rounded-xl border border-line bg-surface p-4 space-y-2">
               <h2 className="text-xl font-bold">
-                {result.provisional ? 'Ön Değerlendirme Sonuçları' : 'Sıralama Sonuçları'}
+                Karar Destek Sonuçları
               </h2>
               <p className="text-xs text-muted">TOPSIS puanı seçilen teklifler arasındaki göreli yakınlığı gösterir; güvenilirlik yüzdesi değildir.</p>
-              {result.warnings?.map((warning: string) => (
-                <p key={warning} className="text-sm text-amber-700">
-                  {warning}
+              {result.warnings?.some((warning: string) => warning.startsWith('Ürün özellikleri farklıdır.')) && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                  <p className="text-sm font-semibold text-emerald-800">
+                    Normalize edilmiş fiyat karşılaştırması
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-emerald-700">
+                    Ayar, ağırlık ve saflık farklılıkları saf gram maliyeti üzerinden hesaba katılmıştır.
+                  </p>
+                </div>
+              )}
+
+              {result.warnings?.some((warning: string) => !warning.startsWith('Ürün özellikleri farklıdır.')) && (
+                <div className="rounded-lg border border-line bg-white p-3 space-y-2">
+                  <p className="text-sm font-semibold text-primary">
+                    Değerlendirme kapsamı
+                  </p>
+                  {result.warnings
+                    .filter((warning: string) => !warning.startsWith('Ürün özellikleri farklıdır.'))
+                    .map((warning: string) => (
+                      <p key={warning} className="text-xs leading-5 text-muted">
+                        {warning}
+                      </p>
+                    ))}
+                </div>
+              )}
+
+              {result.provisional && (
+                <p className="text-xs leading-5 text-muted">
+                  Sonuçlar mevcut bilgiler üzerinden oluşturulmuş olup ön değerlendirme niteliğindedir.
                 </p>
-              ))}
+              )}
             </div>
             <p>
               Tutarlılık oranı: {result.consistency_ratio.toFixed(4)}

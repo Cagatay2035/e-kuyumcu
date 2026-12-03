@@ -144,6 +144,16 @@ def review(id:int,active:bool,u=Depends(current)):
     with db() as c: c.execute('UPDATE offers SET admin_hidden=NOT %s,reviewed=true WHERE id=%s',(active,id))
     return {'ok':True}
 
+def reference_anomaly(price, weight, purity, reference_price):
+    theoretical = float(weight) * float(purity) * float(reference_price)
+
+    if theoretical <= 0:
+        return None, None
+
+    premium = float(price) / theoretical - 1
+    return premium < -0.20 or premium > 0.30, premium
+
+
 def enriched():
     with db() as c:
         rows=c.execute('SELECT o.*,p.name,p.category,p.carat,p.weight,COALESCE(p.purity,p.carat/24) AS purity,s.name AS seller,s.verified,s.after_sales,s.phone,s.whatsapp,s.address FROM offers o JOIN products p ON p.id=o.product_id JOIN sellers s ON s.id=o.seller_id WHERE o.active AND NOT o.synthetic AND NOT o.admin_hidden ORDER BY o.id').fetchall()
@@ -170,7 +180,23 @@ def enriched():
             r['anomaly_method']='majority_voting'
             r['isolation_score']=ml['scores'][i]
             r['isolation_status']=ml['status']
-            r['anomaly']=flag;r['anomaly_status']=result['status'];r['age_hours']=max(0,(datetime.now(timezone.utc)-r['observed_at']).total_seconds()/3600)
+            r['anomaly']=flag
+            r['anomaly_status']=result['status']
+            r['age_hours']=max(0,(datetime.now(timezone.utc)-r['observed_at']).total_seconds()/3600)
+            r['reference_anomaly']=None
+            r['reference_premium']=None
+            r['anomaly_group_size']=len(g)
+
+            if len(g)<8 and ref and r['age_hours']<=24 and abs((r['observed_at']-ref['observed_at']).total_seconds())<=86400 and (datetime.now(timezone.utc)-ref['observed_at']).total_seconds()<=86400:
+                fallback,premium=reference_anomaly(r['price'],r['weight'],r['purity'],ref['price'])
+
+                if fallback is not None:
+                    flag=fallback
+                    r['anomaly']=flag
+                    r['anomaly_status']='evaluated'
+                    r['anomaly_method']='reference_deviation'
+                    r['reference_anomaly']=fallback
+                    r['reference_premium']=premium
             r['eligible']=bool(ref and not flag and r['age_hours']<=24 and (datetime.now(timezone.utc)-ref['observed_at']).total_seconds()<=86400)
     return rows
 
@@ -178,15 +204,18 @@ def enriched():
 def market(): return enriched()
 
 class Ranking(BaseModel):
-    ids:list[int]=Field(min_length=2,max_length=4)
+    ids:list[int]=Field(min_length=2)
     pairwise:list[list[float]]
 
 @router.post('/rank')
 def rank(b:Ranking):
     rows=[r for r in enriched() if r['id'] in b.ids]
 
-    if len(rows)!=len(b.ids) or len({(r['category'],r['carat'],r['weight'],r['purity'],r['synthetic'],r['variant']) for r in rows})!=1:
-        raise HTTPException(422,'Tekliflerin ürün özellikleri uyuşmuyor.')
+    if len(rows)!=len(b.ids) or len({(r['category'],r['synthetic']) for r in rows})!=1:
+        raise HTTPException(422,'Tekliflerin kategori veya veri türü uyuşmuyor.')
+
+    if any(float(r['weight'])<=0 or not 0<float(r['purity'])<=1 for r in rows):
+        raise HTTPException(422,'Geçersiz ağırlık veya saflık bilgisi.')
 
     eligible=[r for r in rows if r['eligible']]
     excluded=[r['id'] for r in rows if not r['eligible']]
@@ -195,6 +224,12 @@ def rank(b:Ranking):
         raise HTTPException(422,'En az iki güncel ve anomali olarak işaretlenmemiş teklif gerekli.')
 
     warnings=[]
+
+    if len({(r['carat'],r['weight'],r['purity']) for r in eligible})>1:
+        warnings.append('Ürün özellikleri farklıdır. Fiyat kriteri saf altının gramı başına maliyet üzerinden değerlendirilmiştir.')
+
+    if len({r['variant'] for r in eligible})>1:
+        warnings.append('Ürün varyantları veya basım tarihleri farklı ya da belirsiz olabilir.')
 
     if len({r['payment_type'] for r in eligible})>1 or any(r['payment_type']=='unknown' for r in eligible):
         warnings.append('Ödeme koşulları farklı veya belirsiz. Fiyatlar aynı ödeme yöntemini yansıtmayabilir.')
@@ -216,7 +251,7 @@ def rank(b:Ranking):
 
         matrix=[
             [
-                float(r['price']),
+                float(r['price'])/(float(r['weight'])*float(r['purity'])),
                 r['age_hours'],
                 int(r['verified']),
                 int(bool(r['after_sales']))
@@ -231,6 +266,7 @@ def rank(b:Ranking):
                 'id':r['id'],
                 'seller':r['seller'],
                 'price':float(r['price']),
+                'pure_gram_cost':float(r['price'])/(float(r['weight'])*float(r['purity'])),
                 'score':score,
                 'source_url':r['source_url'],
                 'phone':r['phone'],

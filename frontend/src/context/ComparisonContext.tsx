@@ -8,7 +8,6 @@ import {
 import { PRODUCTS, type Product } from '../data/products'
 
 const STORAGE_KEY = 'e-kuyumcu-comparison'
-const MAX_PRODUCTS = 4
 
 type ComparisonContextType = {
   compareIds: number[]
@@ -25,11 +24,7 @@ const ComparisonContext = createContext<ComparisonContextType | null>(null)
 
 function sameSpecifications(first: Product, second: Product) {
   return first.category === second.category
-    && first.weight === second.weight
-    && first.purity === second.purity
-    && first.carat === second.carat
     && first.synthetic === second.synthetic
-    && first.variant === second.variant
 }
 
 function loadComparison(): number[] {
@@ -52,8 +47,6 @@ function loadComparison(): number[] {
       if (products.length && !sameSpecifications(products[0], product)) continue
 
       products.push(product)
-
-      if (products.length >= MAX_PRODUCTS) break
     }
 
     return products.map((product) => product.id)
@@ -86,7 +79,7 @@ export function ComparisonProvider({ children }: { children: ReactNode }) {
 
   const canAdd = (product: Product) => {
     return isSelected(product.id)
-      || (compareIds.length < MAX_PRODUCTS && isComparable(product))
+      || isComparable(product)
   }
 
   const toggleCompare = (product: Product) => {
@@ -94,8 +87,6 @@ export function ComparisonProvider({ children }: { children: ReactNode }) {
       if (current.includes(product.id)) {
         return current.filter((id) => id !== product.id)
       }
-
-      if (current.length >= MAX_PRODUCTS) return current
 
       const first = PRODUCTS.find((item) => item.id === current[0])
 

@@ -581,29 +581,39 @@ export default function ProductDetailPage() {
             <aside className="space-y-6">
               <section
                 className={`rounded-2xl border p-5 shadow-card ${
-                  anomalous || !evaluated
+                  anomalous
                     ? 'border-amber-200 bg-amber-50'
-                    : 'border-emerald-200 bg-emerald-50'
+                    : evaluated
+                      ? 'border-emerald-200 bg-emerald-50'
+                      : 'border-line bg-white'
                 }`}
               >
                 <p
                   className={`text-xs font-bold uppercase tracking-widest ${
-                    anomalous || !evaluated ? 'text-amber-800' : 'text-emerald-800'
+                    anomalous ? 'text-amber-800' : evaluated ? 'text-emerald-800' : 'text-muted'
                   }`}
                 >
                   Fiyat Anomali Durumu
                 </p>
 
+                {evaluated && (
+                  <p className="mt-2 text-xs text-muted">
+                    {product.anomalyMethod === 'reference_deviation'
+                      ? 'Yöntem: Referans fiyat sapma analizi'
+                      : 'Yöntem: IQR, Robust Z-score ve Isolation Forest'}
+                  </p>
+                )}
+
                 <h2 className="mt-2 font-bold text-primary">
                   {anomalous
                     ? 'İncelemeye değer fiyat farkı'
-                    : evaluated ? 'Fiyat kontrolü' : 'Yetersiz veri'}
+                    : evaluated ? 'Anomali bulunamadı' : 'Analiz bekleniyor'}
                 </h2>
 
                 <p className="mt-2 text-xs leading-5 text-muted">
                   {anomalous
                     ? 'Bu teklif anomali analizi tarafından işaretlendi. Bu işaret yalnızca ek inceleme önerir; hata, yanıltma veya usulsüzlük kanıtı değildir.'
-                    : evaluated ? 'Bu teklif anomali analizi tarafından işaretlenmedi. Bu durum fiyatın uygunluğunu garanti etmez.' : 'Güvenilir anomali analizi için aynı özelliklerde en az sekiz teklif gereklidir. Bu teklif henüz değerlendirilememiştir.'}
+                    : evaluated ? 'Bu teklif uygulanan fiyat kontrolünde anomali olarak işaretlenmedi. Bu durum fiyatın uygunluğunu garanti etmez.' : 'Güncel fiyat bilgileriyle analiz tamamlandığında sonuç burada gösterilecektir.'}
                 </p>
               </section>
 
